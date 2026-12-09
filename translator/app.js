@@ -49,7 +49,7 @@
     hist: $('history'), histWrap: $('histWrap'), btnClearHist: $('btnClearHist'),
     btnInstall: $('btnInstall'), iosHint: $('iosHint'), iosHintClose: $('iosHintClose'),
     btnExport: $('btnExport'), sheetExport: $('sheetExport'),
-    expInfo: $('expInfo'), expTxt: $('expTxt'), expCsv: $('expCsv'), expShare: $('expShare'), expAi: $('expAi'),
+    expInfo: $('expInfo'), expTxt: $('expTxt'), expPdf: $('expPdf'), expCsv: $('expCsv'), expShare: $('expShare'), expAi: $('expAi'),
 
     btnMeeting: $('btnMeeting'), btnModeChat: $('btnModeChat'), modeDesc: $('modeDesc'), btnMeetingStop: $('btnMeetingStop'), meetingBar: $('meetingBar'), meetingTime: $('meetingTime'),
     chkMeetingSpeak: $('chkMeetingSpeak'), chkConf: $('chkConf'), meetingSpeaking: $('meetingSpeaking'),
@@ -183,6 +183,10 @@
     el.meetingLang.textContent = state.cloudActive ? `Tự nhận (${LANGS[state.cloudForeign].name} / ${LANGS.vi.name})` : LANGS[state.src].name;
     store.set('src', state.src);
     store.set('tgt', state.tgt);
+    // Nút chọn nhanh ngoại ngữ: sáng nút của ngoại ngữ đang ghép với tiếng Việt; nhãn cặp ngôn ngữ trên màn hình chiếu
+    const foreign = state.src === 'vi' ? state.tgt : state.tgt === 'vi' ? state.src : '';
+    document.querySelectorAll('#quickLangs [data-qlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qlang === foreign)));
+    const capPair = $('capPair'); if (capPair) capPair.textContent = LANGS[state.src].name + ' ⇄ ' + LANGS[state.tgt].name;
     syncDual();
     syncAccentUI();
   }
@@ -2044,6 +2048,15 @@
     setLangs(t === state.src ? state.tgt : state.src, t, false);
     state.mine = state.src; syncDual();
   };
+  // Chọn nhanh một chạm: ghép ngoại ngữ với tiếng Việt, giữ chiều đang nói nếu đã có tiếng Việt ở một bên
+  document.querySelectorAll('#quickLangs [data-qlang]').forEach(b => {
+    b.onclick = () => {
+      const f = b.dataset.qlang;
+      if (!LANGS[f] || (state.src === f && state.tgt === 'vi') || (state.tgt === f && state.src === 'vi')) return;
+      if (state.src === 'vi') setLangs('vi', f, false); else setLangs(f, 'vi', false);
+      state.mine = state.src; syncDual();
+    };
+  });
   el.btnSwap.onclick = () => { setLangs(state.tgt, state.src, false); if (SR && !state.meeting) startListening(); };
 
   // Gõ nhầm chiều (ví dụ gõ tiếng Việt khi đang chọn Anh → Việt): tự đảo chiều dịch, giữ nguyên chữ đang gõ. Không áp dụng khi đang nghe hoặc đang họp.
@@ -2294,6 +2307,26 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
+  // In / Lưu PDF mang thương hiệu: dựng trang bằng RoomReport.printDoc trong khung ẩn rồi mở hộp thoại in của trình duyệt
+  function printBranded(opts) {
+    const RRp = window.RoomReport;
+    if (!RRp || !RRp.printDoc) return;
+    const base = new URL('.', location.href).href;
+    const fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    fr.onload = () => {
+      const w = fr.contentWindow;
+      const go = () => { try { w.focus(); w.print(); } catch (_) { toast('Trình duyệt không mở được hộp thoại in'); } setTimeout(() => fr.remove(), 60000); };
+      const img = w.document.images[0];
+      const fonts = w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve();
+      Promise.all([fonts, img && !img.complete ? new Promise(r => { img.onload = img.onerror = r; }) : null]).then(() => setTimeout(go, 150));
+    };
+    fr.srcdoc = RRp.printDoc(Object.assign({ base }, opts));
+    document.body.appendChild(fr);
+    toast('Chọn "Lưu dưới dạng PDF" trong hộp thoại in để có tệp PDF');
+  }
+  const hhmm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   function openModal(m) { m.classList.remove('hidden'); m.classList.add('flex'); }
   function closeModal(m) { m.classList.add('hidden'); m.classList.remove('flex'); }
   [el.sheetExport, el.sheetRoom].forEach(m => { m.onclick = e => { if (e.target === m) closeModal(m); }; });
@@ -2305,9 +2338,18 @@
       ? `Có ${state.log.length} lượt hội thoại được lưu trên thiết bị này.`
       : 'Chưa có đoạn hội thoại nào để lưu.';
     const none = !state.log.length;
-    [el.expTxt, el.expCsv, el.expShare, el.expAi].forEach(b => { b.disabled = none; b.classList.toggle('opacity-50', none); });
+    [el.expPdf, el.expTxt, el.expCsv, el.expShare, el.expAi].forEach(b => { b.disabled = none; b.classList.toggle('opacity-50', none); });
     el.expShare.classList.toggle('hidden', !(navigator.canShare && navigator.share));
     openModal(el.sheetExport);
+  };
+  el.expPdf.onclick = () => {
+    if (!state.log.length) return;
+    const L0 = state.log, first = L0[0].ts, last = L0[L0.length - 1].ts;
+    const pairs = [...new Set(L0.map(i => LANGS[i.from].name + ' ⇄ ' + LANGS[i.to].name).map(x => x.split(' ⇄ ').sort().join(' ⇄ ')))];
+    printBranded({
+      meta: [['Ngày / Date', fmtDate(new Date(first)).slice(0, 10)], ['Thời gian / Time', hhmm(first) + ' – ' + hhmm(last)], ['Số lượt / Turns', String(L0.length)], ['Ngôn ngữ / Languages', pairs.join(', ')]],
+      rows: L0.map(i => ({ time: hhmm(i.ts), src: i.src, out: i.out, fromName: LANGS[i.from].name, toName: LANGS[i.to].name }))
+    });
   };
   el.expTxt.onclick = () => { if (state.log.length) { download(makeFile('txt')); toast('Đã lưu tệp .txt'); } };
   el.expCsv.onclick = () => { if (state.log.length) { download(makeFile('csv')); toast('Đã lưu tệp .csv'); } };
@@ -2733,6 +2775,15 @@
         download(new File(['﻿' + head + body], `Toan-van-cuoc-hop-${fileStamp()}.txt`, { type: 'text/plain;charset=utf-8' }));
       };
       endBox.appendChild(dl);
+      const pr = node('button', 'mt-2 w-full rounded-lg border border-brand-600 py-2 text-sm font-medium text-brand-600', 'In hoặc lưu PDF / Print or save PDF');
+      pr.onclick = () => {
+        const ts = msgs.map(m => m.ts).filter(t => typeof t === 'number');
+        const meta = [['Ngôn ngữ / Language', langName(lang)], ['Số câu / Sentences', String(msgs.length)]];
+        if (ts.length) meta.unshift(['Ngày / Date', fmtDate(new Date(Math.min(...ts))).slice(0, 10)]);
+        if (!sumBox.classList.contains('hidden')) meta.push(['Tóm tắt / Summary', sumBox.children[1].textContent]);
+        printBranded({ title: 'Toàn văn cuộc họp', titleEn: 'Meeting Transcript', meta, rows: msgs.map(m => ({ time: hhmm(m.ts), src: RR.pickText(m, lang) })) });
+      };
+      endBox.appendChild(pr);
     }
 
     // Đọc bản dịch bằng tai nghe: chỉ đọc tin mới, bỏ qua lời cùng ngôn ngữ của người xem
