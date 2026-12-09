@@ -60,7 +60,7 @@
     ldLLbl: $('ldLLbl'), ldLTxt: $('ldLTxt'), ldLRec: $('ldLRec'), ldRLbl: $('ldRLbl'), ldRTxt: $('ldRTxt'), ldRRec: $('ldRRec'), btnRoom: $('btnRoom'), roomDot: $('roomDot'),
     sheetRoom: $('sheetRoom'), roomBody: $('roomBody'),
     viewerBar: $('viewerBar'), selViewerLang: $('selViewerLang'), viewerStatus: $('viewerStatus'), chkEar: $('chkEar'),
-    chkIncr: $('chkIncr'), selCut: $('selCut'), chkLat: $('chkLat'),
+    chkIncr: $('chkIncr'), selCut: $('selCut'), chkLat: $('chkLat'), selMicProc: $('selMicProc'),
     btnSettings: $('btnSettings'), sheet: $('sheet'), btnSheetClose: $('btnSheetClose'),
     selEngine: $('selEngine'), rowEngine: $('rowEngine'), rowFallback: $('rowFallback'), rowGKey: $('rowGKey'), noteGKey: $('noteGKey'), rowTtsKey: $('rowTtsKey'), noteTts: $('noteTts'), selVoiceLang: $('selVoiceLang'), selVoice: $('selVoice'),
     selTtsMode: $('selTtsMode'), rowTtsMode: $('rowTtsMode'), boxDevVoice: $('boxDevVoice'), boxCloudVoice: $('boxCloudVoice'), inTtsKey: $('inTtsKey'), selCloudVoice: $('selCloudVoice'),
@@ -123,6 +123,7 @@
     uiScale: parseFloat(store.get('uiScale', '1')) || 1,
     incr: store.get('incr', '1') === '1',          // dịch chạy theo khi đang nói (cụm ổn định + phần đuôi)
     cutMs: parseInt(store.get('cutMs', '0'), 10) || 0, // tự chốt câu sau N ms im lặng (0 = tắt)
+    micProc: store.get('micProc', 'auto') === 'raw' ? 'raw' : 'auto', // xử lý âm thanh micro: auto (lọc ồn, tự chỉnh âm lượng) | raw (tắt, để thử A/B)
     showLat: store.get('showLat', '0') === '1',    // hiện độ trễ trên bong bóng
     meetingSpeak: store.get('meetingSpeak', '0') === '1',
     speaking: false,
@@ -962,14 +963,14 @@
 
   // Tên riêng báo trước cho Google Cloud STT (config.js: recognition.sttPhrases, sttBoost)
   function sttContexts(pair) {
-    return window.CloudSTT.buildSpeechContexts(window.CloudSTT.phrasesForPair(RCFG, pair), { boost: RCFG.sttBoost });
+    return window.CloudSTT.buildSpeechContexts(window.CloudSTT.phrasesForPair(Object.assign({}, RCFG, { terms: TERMS }), pair), { boost: RCFG.sttBoost });
   }
 
-  // Thay các cách nghe sai bằng từ đúng (theo config.js)
+  // Thay các cách nghe sai bằng từ đúng (theo thuat-ngu.js); tiếng Việt: chuẩn hóa số + đơn vị (50 héc ta → 50 ha)
   function applyGlossary(text) {
     let out = text;
     for (const g of GLOSSARY) out = out.replace(g.re, (_, pre) => pre + (state.src === 'en' && g.alt ? g.alt : g.to)); // nói tiếng Anh: dùng tên không dấu
-    return out;
+    return window.BrowserSTT.normalizeUnits(out, state.src);
   }
   // Khi bật lọc, chế độ Họp vẫn giữ câu dài dù điểm thấp.
   function heard(result, logDrop) {
@@ -1040,19 +1041,54 @@
     }
   }
 
-  let micFail = 0, sessionStartAt = 0;
+  let micFail = 0, sessionStartAt = 0, sessionEndAt = 0;
   const MIC_MAX_FAIL = 6; // số lần micro lỗi liên tiếp trước khi dừng thử (giữ cuộc họp)
+  // Trạng thái micro trên thanh Họp: lần cuối nghe được chữ, lần cuối lỗi mạng
+  let lastHeardAt = 0, lastNetErrAt = 0;
+  // Báo trước tên riêng cho trình duyệt (SpeechRecognition.phrases): chỉ Chrome máy tính mới có; trình duyệt báo không hỗ trợ thì thôi dùng
+  let phrasesOff = store.get('phrasesOff', '') === navigator.userAgent;
+  function browserPhrases(lang) {
+    if (phrasesOff || typeof window.SpeechRecognitionPhrase !== 'function') return null;
+    const list = window.BrowserSTT.phrasesForLang(RCFG, TERMS, lang, 80);
+    if (!list.length) return null;
+    const boost = Math.min(10, Math.max(0, typeof RCFG.browserBoost === 'number' ? RCFG.browserBoost : 5));
+    try { return list.map(p => new window.SpeechRecognitionPhrase(p, boost)); } catch (_) { return null; }
+  }
+  // Micro thu thô (tắt lọc ồn, tự chỉnh âm lượng) cho Web Speech: chỉ Chrome/Edge máy tính 135+ cho đưa micro riêng vào nhận diện
+  let rawStream = null, rawStreamPending = null;
+  function useRawTrack() { return state.meeting && state.micProc === 'raw' && window.BrowserSTT.trackStartSupported(navigator.userAgent) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  async function getRawTrack() {
+    const live = rawStream && rawStream.getAudioTracks().find(t => t.readyState === 'live');
+    if (live) return live;
+    if (!rawStreamPending) {
+      rawStreamPending = navigator.mediaDevices.getUserMedia({ audio: window.BrowserSTT.audioConstraints('raw') })
+        .then(st => { rawStream = st; micLog('micro thu thô: đã tắt lọc ồn và tự chỉnh âm lượng'); return st; })
+        .finally(() => { rawStreamPending = null; });
+    }
+    const st = await rawStreamPending;
+    return st.getAudioTracks()[0];
+  }
+  function releaseRawTrack() {
+    if (rawStream) { rawStream.getTracks().forEach(t => t.stop()); rawStream = null; }
+  }
   function beginSession() {
     const session = new SR();
     rec = session;
     utt.forced = ''; // phiên nghe mới: văn bản cộng dồn bắt đầu lại từ đầu
     rec.lang = sttLocale(state.src);
-    micLog('mở phiên nghe (' + rec.lang + ')');
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    const phrases = state.meeting ? browserPhrases(state.src) : null;
+    if (phrases) { try { rec.phrases = phrases; } catch (_) {} }
+    micLog('mở phiên nghe (' + rec.lang + (phrases ? ', báo trước ' + phrases.length + ' tên riêng' : '') + ')');
 
-    rec.onstart = () => { sessionStartAt = Date.now(); state.micGaveUp = false; micLog('micro đã bật'); setListeningUI(true); };
+    rec.onstart = () => {
+      sessionStartAt = Date.now(); state.micGaveUp = false;
+      micLog('micro đã bật' + (sessionEndAt ? ' (hở ' + (sessionStartAt - sessionEndAt) + ' ms)' : ''));
+      sessionEndAt = 0;
+      setListeningUI(true);
+    };
 
     rec.onresult = ev => {
       if (state.meeting) { onMeetingResult(ev); return; }
@@ -1075,7 +1111,15 @@
         'audio-capture': 'Không nhận được tín hiệu từ micro. Kiểm tra micro đã cắm và chưa bị ứng dụng khác chiếm.',
         'no-speech': 'Chưa nghe thấy giọng nói.'
       };
-      micLog('lỗi nghe: ' + ev.error, true, MIC_ERR_VI[ev.error] || ('Lỗi nhận diện giọng nói (' + ev.error + ')'));
+      if (ev.error === 'phrases-not-supported') { // trình duyệt không nhận danh sách tên riêng: tắt tính năng này, mở lại phiên bình thường
+        phrasesOff = true; store.set('phrasesOff', navigator.userAgent);
+        micLog('trình duyệt không hỗ trợ báo trước tên riêng, tiếp tục nghe bình thường');
+        return;
+      }
+      if (ev.error === 'network') lastNetErrAt = Date.now();
+      // Họp: im lặng là bình thường, thanh trạng thái đã báo "Chưa nghe thấy tiếng nói" nên không hiện cảnh báo đỏ
+      const quietErr = state.meeting && (ev.error === 'no-speech' || ev.error === 'aborted');
+      micLog('lỗi nghe: ' + ev.error, !quietErr, MIC_ERR_VI[ev.error] || ('Lỗi nhận diện giọng nói (' + ev.error + ')'));
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
         wantListening = false;
         toast('Chưa được cấp quyền micro. Hãy cho phép micro trong cài đặt trình duyệt.');
@@ -1093,6 +1137,7 @@
 
     rec.onend = () => {
       if (rec !== session) return;
+      sessionEndAt = Date.now();
       micLog('phiên nghe kết thúc' + (wantListening ? ', tự mở lại' : ''));
       // Chốt văn bản của phiên vừa kết thúc
       if (state.meeting && !state.cloudActive) {
@@ -1106,7 +1151,7 @@
         toast('Micro bị ngắt. Bấm "Mở lại micro" để nghe tiếp');
       } else if (wantListening) {
         // Chrome tự ngắt sau một khoảng im lặng: khởi động lại để nghe liên tục (lỗi liên tiếp thì giãn cách tăng dần)
-        const delay = state.meeting && micFail ? Math.min(3000, 400 * 2 ** (micFail - 1)) : 250;
+        const delay = window.BrowserSTT.restartDelay(micFail, state.meeting);
         setTimeout(() => {
           if (rec === session && session.onend && wantListening && !state.speaking && !state.cloudActive) {
             try { beginSession(); } catch (_) { finish(); }
@@ -1117,6 +1162,19 @@
       }
     };
 
+    if (useRawTrack()) {
+      getRawTrack().then(track => {
+        if (rec !== session) return;
+        try { session.start(track); } catch (e) {
+          micLog('không dùng được micro thu thô (' + ((e && e.name) || e) + '), dùng micro mặc định');
+          try { session.start(); } catch (_) {}
+        }
+      }).catch(e => {
+        micLog('không mở được micro thu thô (' + ((e && e.name) || e) + '), dùng micro mặc định');
+        if (rec === session) { try { session.start(); } catch (_) {} }
+      });
+      return;
+    }
     try { rec.start(); } catch (_) { /* đang chạy */ }
   }
 
@@ -1325,11 +1383,16 @@
     if (state.meeting) {
       if (state.reading) { st = state.conf ? 'reading-conf' : 'reading'; txt = state.conf ? 'Đang đọc bản dịch · micro vẫn nghe' : 'Đang đọc bản dịch · micro tạm nghỉ, chưa nói được'; }
       else if (state.pendingTr > 0 || state.sttSending > 0) { st = 'busy'; txt = 'Đang xử lý bản dịch…'; }
-      else if (state.listening || state.cloudActive) { st = 'ready'; txt = 'Sẵn sàng nói'; }
-      else { st = 'dead'; txt = state.micGaveUp ? 'Micro đã dừng · bấm Mở lại micro' : 'Micro bị ngắt · đang thử mở lại…'; }
+      else {
+        const m = window.BrowserSTT.micStatus({
+          listening: state.listening || state.cloudActive, gaveUp: state.micGaveUp, online: navigator.onLine, now: Date.now(),
+          lastHeardAt: state.cloudActive ? 0 : lastHeardAt, lastNetErrAt, quietMs: state.cloudActive ? 0 : 15000
+        });
+        st = m.st; txt = m.txt;
+      }
     }
-    el.talkStatus.dataset.state = st;
-    el.talkText.textContent = txt;
+    if (el.talkStatus.dataset.state !== st) el.talkStatus.dataset.state = st;
+    if (el.talkText.textContent !== txt) el.talkText.textContent = txt; // chỉ đổi khi khác để trình đọc màn hình không đọc lặp
   }
 
   // ----- Tô sáng chữ đang đọc ngay trong bong bóng bản dịch -----
@@ -1427,6 +1490,7 @@
       state.reading = false;
       setSpeakingUI(false);
       micLog('đọc xong hàng đợi: bật lại micro');
+      lastHeardAt = Math.max(lastHeardAt, Date.now() - 2500); // vừa đọc xong: không tính thời gian đọc là im lặng
       if (state.meeting) { if (state.cloudActive) window.CloudSTT.resume(); else if (wantListening) beginSession(); } // đọc xong: nghe lại
     }
   }
@@ -1436,11 +1500,14 @@
     if (utt.lastText && utt.lastText.trim()) forceCommit();
     micFail = 0;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => { if (state.meeting && wantListening && !state.cloudActive && !state.speaking) beginSession(); }, 150);
+    refreshTimer = setTimeout(() => { if (state.meeting && wantListening && !state.cloudActive && !state.speaking) beginSession(); }, 50);
   }
   let refreshTimer = 0;
+  const STALL_COMMIT_MS = 4000; // mốc chốt dự phòng khi tắt "Tự chốt câu"
   function onMeetingResult(ev) {
     micFail = 0; // nghe được thì micro đang ổn
+    lastHeardAt = Date.now(); lastNetErrAt = 0;
+    if (el.talkStatus && el.talkStatus.dataset.state !== 'hearing') renderTalkStatus();
     if (state.speaking) { micLog('bỏ qua kết quả nghe vì đang đọc'); return; } // đang đọc bản dịch: bỏ qua kết quả lẻ còn sót
     let interim = '';
     let gotFinal = false;
@@ -1462,7 +1529,8 @@
       if (state.incr && !state.minutes && !(state.viMain && state.src === 'vi')) incrementalStep(interim);
       clearTimeout(utt.timer);
       const cut = state.cutMs;
-      if (cut > 0) utt.timer = setTimeout(forceCommit, cut);
+      // Tắt tự chốt câu: vẫn có mốc dự phòng. Chữ tạm đứng yên quá lâu mà trình duyệt chưa chốt (hay gặp trên Android) thì tự chốt
+      utt.timer = setTimeout(() => { if (cut <= 0) micLog('chốt dự phòng sau ' + STALL_COMMIT_MS + ' ms'); forceCommit(); }, cut > 0 ? cut : STALL_COMMIT_MS);
     }
     // Hai bên nói luân phiên: sau mỗi câu chốt, chuyển sang ngôn ngữ còn lại
     if (gotFinal && state.autoTurn && !state.minutes) setLangs(state.tgt, state.src, false);
@@ -1474,6 +1542,7 @@
     if (state.meeting && document.visibilityState === 'visible') requestWake();
   });
   function tickMeeting() {
+    renderTalkStatus(); // trạng thái micro phụ thuộc thời gian (im lặng lâu, lỗi mạng gần đây)
     const s = Math.floor((Date.now() - meetingStart) / 1000);
     el.meetingTime.textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
   }
@@ -1580,7 +1649,7 @@
     resetUtt(); el.src.value = ''; updateCounter();
     syncDual(); syncLangUI(); renderSttStatus();
     setListeningUI(true); liveDualUpdate(); // nút micro đỏ, ô "Đang nghe" ở cả hai cột
-    window.CloudSTT.start({ deviceId: state.micId || undefined, apiKey: cloudKey(), pair, speechContexts: sttContexts(pair), paused: state.speaking, ...window.CloudSTT.SPEED_PRESETS[state.minutes ? 'accurate' : state.sttSpeed], gate: sttGateTracked, onLevel: onCloudLevel, onSegment: onCloudSegment, onBlocked: onCloudOver, onError: onCloudError })
+    window.CloudSTT.start({ deviceId: state.micId || undefined, micProc: state.micProc, apiKey: cloudKey(), pair, speechContexts: sttContexts(pair), paused: state.speaking, ...window.CloudSTT.SPEED_PRESETS[state.minutes ? 'accurate' : state.sttSpeed], gate: sttGateTracked, onLevel: onCloudLevel, onSegment: onCloudSegment, onBlocked: onCloudOver, onError: onCloudError })
       .then(fillMics)
       .catch(e => onCloudError(Object.assign(new Error('Không mở được micro: ' + (e && e.message ? e.message : e)), { status: -1 })));
   }
@@ -1680,6 +1749,7 @@
     wantListening = true;
     committed = '';
     meetingStart = Date.now();
+    lastHeardAt = meetingStart - 2500; lastNetErrAt = 0; // bắt đầu tính im lặng từ lúc mở họp (chưa hiện "Đang nghe")
     clearInterval(meetingTimer);
     meetingTimer = setInterval(tickMeeting, 1000);
     tickMeeting();
@@ -1703,6 +1773,7 @@
     setSpeakingUI(false);
     clearInterval(meetingTimer);
     if (rec) { rec.onend = null; try { rec.stop(); } catch (_) {} }
+    releaseRawTrack();
     if (rest) queueMeeting(rest);
     el.src.value = '';
     setListeningUI(false);
@@ -2090,7 +2161,8 @@
   el.chkAuto.checked = state.auto;
   el.chkAuto.onchange = () => { state.auto = el.chkAuto.checked; store.set('auto', state.auto ? '1' : '0'); };
 
-  window.addEventListener('online', () => translateNow());
+  window.addEventListener('online', () => { translateNow(); renderTalkStatus(); });
+  window.addEventListener('offline', () => renderTalkStatus());
 
   // ---------- Cài đặt ----------
   function syncEngineBoxes() {
@@ -2190,6 +2262,7 @@
     el.micLogView.textContent = micEvents.join('\n') || '(chưa có sự kiện nào)';
     loadVoices();
     el.chkIncr.checked = state.incr; el.selCut.value = String(state.cutMs); el.chkLat.checked = state.showLat;
+    if (el.selMicProc) el.selMicProc.value = state.micProc;
     el.selVoiceLang.value = state.tgt;
     fillVoices();
     el.selTtsMode.value = state.ttsMode;
@@ -2231,6 +2304,13 @@
     store.set('rate', String(state.rate)); store.set('pitch', String(state.pitch));
     state.incr = el.chkIncr.checked; state.cutMs = parseInt(el.selCut.value, 10) || 0; state.showLat = el.chkLat.checked;
     store.set('incr', state.incr ? '1' : '0'); store.set('cutMs', String(state.cutMs)); store.set('showLat', state.showLat ? '1' : '0');
+    if (el.selMicProc && el.selMicProc.value !== state.micProc) {
+      state.micProc = el.selMicProc.value === 'raw' ? 'raw' : 'auto'; store.set('micProc', state.micProc);
+      micLog('đổi xử lý âm thanh micro: ' + state.micProc);
+      releaseRawTrack();
+      if (state.meeting && state.cloudActive) restartCloud();
+      else if (state.meeting && wantListening && !state.speaking) refreshSession();
+    }
     store.set('engine', state.engine); store.set('email', state.email); store.set('gkey', typedKey);
     cache.clear(); renderGUsage();
     Object.keys(cloudTried).forEach(k => delete cloudTried[k]); syncAccentUI(); // giọng đọc ngoài màn hình khớp với Cài đặt

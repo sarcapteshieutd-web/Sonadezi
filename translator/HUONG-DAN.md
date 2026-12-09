@@ -184,16 +184,27 @@ Giới hạn:
 - Nhận diện giọng nói của trình duyệt cần mạng và độ chính xác giảm khi nhiều người nói chồng, ở xa micro hoặc ồn.
 
 ## 12. Cải thiện độ chính xác nhận diện giọng nói
-Trong `config.js`, mục `recognition`:
-- `minConfidence` (0–1, mặc định 0): chỉ tăng trong `config.js` (ví dụ `0.3`) nếu tạp âm thường bị nhận thành chữ. Khi bật lọc, Hội thoại bỏ câu có điểm thấp. Họp, Hội nghị và Biên bản chỉ bỏ câu có điểm thấp và dưới 3 từ (dưới 4 ký tự nếu ngôn ngữ viết liền). Câu có chữ vẫn được giữ nếu trình duyệt không báo điểm (giá trị 0).
-- `glossary`: từ điển sửa lỗi, gặp cách nghe sai (`variants`) thì thay bằng từ đúng (`to`); không phân biệt hoa/thường, khớp nguyên cụm từ. Các cách nghe sai có sẵn chỉ là dự đoán; hãy ghi lại những câu app nghe sai thực tế rồi bổ sung vào danh sách.
-- `sttPhrases` (và `sttBoost`, 0–20, mặc định 10): danh sách tên riêng báo trước cho Google Cloud STT (cộng thêm các `to` trong `glossary`), giúp nghe đúng hơn như "sân bay Long Thành". Chỉ tác dụng khi dùng Google Cloud STT. Hãy bổ sung tên cụm công nghiệp cụ thể; thử bằng nút kiểm tra giọng nói sau khi cập nhật.
+Từ bản v90, tên riêng và từ điển nằm trong `thuat-ngu.js`; `config.js` chỉ giữ các mức điều chỉnh.
 
-Cách này chỉ sửa kết quả sau khi nhận diện, không cải thiện chất lượng thu âm gốc. Nên kết hợp với micro ngoài và môi trường yên tĩnh.
+Trong `config.js`, mục `recognition`:
+- `minConfidence` (0–1, mặc định 0): chỉ tăng (ví dụ `0.3`) nếu tạp âm thường bị nhận thành chữ. Khi bật lọc, Hội thoại bỏ câu có điểm thấp. Họp, Hội nghị và Biên bản chỉ bỏ câu có điểm thấp và dưới 3 từ (dưới 4 ký tự nếu ngôn ngữ viết liền).
+- `sttBoost` (0–20, mặc định 10): mức ưu tiên tên riêng cho Google Cloud STT (Họp song ngữ).
+- `browserBoost` (0–10, mặc định 5): mức ưu tiên tên riêng cho nhận diện của trình duyệt. Chỉ Chrome/Edge máy tính bản mới hỗ trợ; trình duyệt nào báo không hỗ trợ thì app tự bỏ qua và nghe bình thường.
+
+Trong `thuat-ngu.js`:
+- `glossary`: từ điển sửa lỗi nghe, gặp cách nghe sai (`variants`) thì thay bằng từ đúng (`to`); khớp nguyên cụm từ, không phân biệt hoa/thường. Phần lớn cách nghe sai có sẵn là dự đoán: ghi lại chữ app nghe sai thực tế (xem `docs/KICH-BAN-THU-BAT-CHU.md`, mục 5) rồi bổ sung.
+- `sttPhrases`: tên riêng tiếng Việt báo trước cho bộ nhận diện. Họp song ngữ còn báo trước tên riêng ở ngôn ngữ của khách (các dòng `ten: 1` trong `terms`).
+- Khi nghe tiếng Việt, app tự viết gọn số + đơn vị: "5000 mét vuông" → "5000 m²", "12 héc ta" → "12 ha", "120 đô la" → "120 USD", "110 ki lô vôn" → "110 kV", "15 cây số" → "15 km". Chỉ đổi khi đơn vị đứng ngay sau chữ số.
+
+Cách này chỉ sửa chữ sau khi nhận diện, không cải thiện chất lượng thu âm gốc. Cải thiện lớn nhất vẫn là micro tốt đặt gần người nói (dưới 1 m) và phòng yên tĩnh.
+
+**Xử lý âm thanh micro (Cài đặt → Chế độ họp):** "Tự động" (mặc định: lọc ồn, tự chỉnh âm lượng) hoặc "Thu thô" (tắt hai bộ lọc). Có tác dụng với Họp song ngữ và với Chrome/Edge máy tính bản 135 trở lên; điện thoại khi họp một ngôn ngữ do trình duyệt tự mở micro nên không đổi được. Dùng để so sánh A/B theo `docs/KICH-BAN-THU-BAT-CHU.md`, mục 4.
+
+**Thanh trạng thái micro (thanh Họp):** xanh "Đang nghe…" khi đang nhận được chữ; xanh "Sẵn sàng nói" khi chờ; vàng "Chưa nghe thấy tiếng nói" sau 15 giây không nhận được chữ (họp một ngôn ngữ); cam "Mạng yếu"/"Mất mạng"; đỏ khi micro bị ngắt. Khi tắt "Tự chốt câu", app vẫn tự chốt phần đang nói nếu chữ đứng yên 4 giây mà trình duyệt chưa chốt (nhật ký ghi "chốt dự phòng").
 
 ## 13. Bảng thuật ngữ dịch và chế độ màn hình lớn
-- **`terms` trong `config.js`:** danh sách cụm từ (tên dự án, thuật ngữ thuê đất, giới thiệu dự án, bảo trì bảo dưỡng) theo ba ngôn ngữ `vi`, `en`, `zh`. Khi câu nói chứa cụm ở ngôn ngữ nguồn, bản dịch dùng đúng cụm ở ngôn ngữ đích để các cuộc họp nhất quán. Ô để trống thì bỏ qua cặp ngôn ngữ đó. Nếu dịch vụ dịch làm mất ký hiệu thay thế, app tự quay về dịch bình thường.
-- **Bản Anh và Trung chưa được chuyên gia xác nhận.** Phải do Pháp chế hoặc phiên dịch kiểm tra trước khi dùng cho thương thảo hợp đồng; tên tiếng Trung chính thức của các khu công nghiệp đang để trống.
+- **`terms` trong `thuat-ngu.js`:** khoảng 90 cụm (tên công ty, KCN, địa danh, thuật ngữ BĐS công nghiệp, thuê đất, hạ tầng, bảo trì) theo năm cột `vi`, `en`, `zh`, `ja`, `ko`. Khi câu nói chứa cụm ở ngôn ngữ nguồn, bản dịch dùng đúng cụm ở ngôn ngữ đích. Ô để trống thì bỏ qua cặp ngôn ngữ đó. Nếu dịch vụ dịch làm mất ký hiệu thay thế, app tự quay về dịch bình thường.
+- **Cột Trung, Nhật, Hàn và phần lớn thuật ngữ do trợ lý AI đề xuất, chưa được chuyên gia xác nhận.** Phải do Pháp chế hoặc phiên dịch kiểm tra trước khi dùng cho thương thảo hợp đồng; nếu công ty đã có tên tiếng Trung/Nhật/Hàn chính thức (hồ sơ, danh thiếp), hãy thay vào.
 - **Màn hình lớn:** nút phóng to ở góc phải khung chat, phóng chữ 1,5 lần, ẩn ô nhập và thanh chọn ngôn ngữ, vào toàn màn hình nếu trình duyệt cho phép; bấm lại hoặc nhấn Esc để thoát. Dùng khi chiếu khung chat lên TV hoặc máy chiếu trong phòng họp.
 
 ## 14. Họp luân phiên hai ngôn ngữ
