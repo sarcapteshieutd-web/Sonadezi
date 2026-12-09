@@ -424,3 +424,12 @@ body { background: var(--bg); color: var(--ink); }
 @media (max-width: 639px) { #capHead { padding-right: 0; margin-top: 52px; } #capHead .cap-brand small, #capHead .cap-pair { display: none; } }
 /* Laptop: chế độ co lại để thanh công cụ nằm cùng hàng với chọn ngôn ngữ, nhường chiều cao cho khung chat */
 @media (min-width: 768px) { #modeBar { flex: 1 1 16rem; max-width: 26rem; } }
+
+/* ===== Bước 14b: sửa theo báo cáo rà soát giao diện ===== */
+/* Tiêu đề nhận tiêu điểm khi mở cửa sổ (cho trình đọc màn hình) nhưng không hiện viền đen */
+[tabindex="-1"]:focus { outline: none; }
+/* Đang họp hoặc ghi biên bản: không hiện hướng dẫn bắt đầu của màn trống */
+#app:has(#meetingBar:not(.hidden)) .empty-steps, .viewer .empty-steps { display: none; }
+/* Thông báo nổi: hiện phía trên dải nhập, không che ô chọn ngôn ngữ */
+body:not(.dlg-open) #toast { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { body:not(.dlg-open) #toast { bottom: calc(118px + env(safe-area-inset-bottom)); } }
