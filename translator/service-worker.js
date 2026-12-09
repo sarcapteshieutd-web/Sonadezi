@@ -4,7 +4,7 @@
 */
 const CACHE = 'translator-v93';
 const CORE = [
-  './', './index.html', './app.js', './dialogs.js', './find.js', './stt-cloud.js', './stt-browser.js', './report.js', './lang-guess.js', './captions.js', './presets.js', './config.js', './thuat-ngu.js', './donate-qr.jpg', './styles.css', './ui.css', './fonts.css',
+  './', './index.html', './app.js', './dialogs.js', './find.js', './stt-cloud.js', './stt-browser.js', './report.js', './lang-guess.js', './captions.js', './presets.js', './quota.js', './config.js', './thuat-ngu.js', './donate-qr.jpg', './styles.css', './ui.css', './fonts.css',
   './fonts/be-vietnam-pro-latin-400.woff2', './fonts/be-vietnam-pro-latin-500.woff2', './fonts/be-vietnam-pro-latin-600.woff2', './fonts/be-vietnam-pro-latin-700.woff2',
   './fonts/be-vietnam-pro-vietnamese-400.woff2', './fonts/be-vietnam-pro-vietnamese-500.woff2', './fonts/be-vietnam-pro-vietnamese-600.woff2', './fonts/be-vietnam-pro-vietnamese-700.woff2', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',

@@ -110,6 +110,7 @@
     ttsLimit: Math.max(0, parseInt(store.get('ttsLimit', '4000000'), 10) || 0), // giới hạn ký tự giọng Google mỗi tháng (0 = không giới hạn)
     gLimit: Math.max(0, parseInt(store.get('gLimitM', '0'), 10) || 0), // giới hạn ký tự Google dịch mỗi tháng của quản trị viên tại máy này (0 = không giới hạn)
     bilingual: store.get('bilingual', '0') === '1', micId: store.get('micId', ''), sttSpeed: ['fast', 'balanced', 'accurate'].includes(store.get('sttSpeed', 'balanced')) ? store.get('sttSpeed', 'balanced') : 'balanced', cloudActive: false, cloudForeign: '', sttSending: 0, pendingTr: 0, reading: false, micGaveUp: false, // họp song ngữ bằng nhận dạng đám mây
+    pool: { tr: 0, tts: 0, stt: 0 }, poolLim: { tr: 0, tts: 0, stt: 0 }, // quỹ chung của các tài khoản Nội bộ: đã dùng (máy chủ) và hạn mức (stt tính bằng giây)
     sttLimit: 0, sttOver: 'fallback', // hạn mức tổng nhận dạng đám mây (phút/tháng) và hành vi khi hết: 'fallback' hoặc 'continue'
     gFallback: store.get('gFallback', '1') === '1', // đạt giới hạn: tự chuyển sang MyMemory
     auto: store.get('auto', '1') === '1',
@@ -517,8 +518,21 @@
     if (!(lim > 0)) return 0;
     return userUsed(kind) + n > lim ? lim : 0;
   }
+  // Quỹ chung: đã dùng = số trên máy chủ + phần máy này chưa báo lên
+  const poolUsed = kind => (state.pool[kind] || 0) + pendingUse[kind];
+  function poolHit(kind, n) {
+    if (!isVip() || !window.Quota) return false;
+    if (kind === 'stt' && state.sttOver === 'continue') return false; // quản trị viên chọn cho dùng tiếp nhận dạng đám mây
+    return window.Quota.poolHit(kind, poolUsed(kind), n, state.poolLim);
+  }
+  let poolToast = '';
+  function poolNotice(what) {
+    const k = todayKey() + what;
+    if (poolToast !== k) { poolToast = k; toast(`Quỹ ${what} của Google trong tháng đã dùng hết, tự chuyển sang bản miễn phí. Quỹ mới bắt đầu từ ngày 1 tháng sau`); }
+  }
   // true: được gọi Google (đã cộng vào bộ đếm); false: đã đạt giới hạn, dùng MyMemory; ném lỗi nếu không cho chuyển
   function gCharge(text) {
+    if (poolHit('tr', text.length)) { limitBlocked = true; poolNotice('dịch'); return false; }
     const ul = userLimitHit('tr', text.length);
     if (ul) {
       limitBlocked = true;
@@ -817,6 +831,7 @@
     const pitch = Math.max(-20, Math.min(20, (state.pitch - 1) * 10));
     const ck = [voice, rate.toFixed(2), pitch.toFixed(1), text].join('|');
     if (audioCache.has(ck)) return audioCache.get(ck);
+    if (poolHit('tts', text.length)) { poolNotice('giọng đọc'); throw limitError('Quỹ giọng đọc Google trong tháng đã dùng hết'); }
     const ul = userLimitHit('tts', text.length);
     if (ul) throw limitError('Đã hết giới hạn ' + fmtN(ul) + ' ký tự giọng Google của tài khoản trong tháng');
     const lim = isAdminAcct() ? state.ttsLimit : 0; // VIP theo mức quản trị viên đặt
@@ -1582,6 +1597,7 @@
     if (!bilingualPair()) return 'Cặp ngôn ngữ cần gồm tiếng Việt và một trong các tiếng Anh, Trung, Nhật, Hàn';
     if (!cloudKey()) return 'Chưa có khóa Google dùng chung';
     if (!window.CloudSTT.quotaDecision({ usedSec: userUsed('stt'), addSec: 0, limitMin: sttLimitMin(), mode: state.sttOver }).allow) return 'Đã hết hạn mức nhận dạng đám mây trong tháng';
+    if (poolHit('stt', 0)) return 'Quỹ nhận dạng đám mây chung trong tháng đã dùng hết';
     return '';
   }
   function renderSttStatus() {
@@ -2980,10 +2996,30 @@
     const box = el.vipUse;
     // Bản nội bộ không tính phí: chỉ hiện khi quản trị viên đặt giới hạn cho tài khoản (không giới hạn thì không cần theo dõi)
     const rows = [['Dịch bằng Google', 'tr'], ['Đọc bằng giọng WaveNet', 'tts']].filter(([, k]) => state.userLimit[k] > 0);
-    const show = isVip() && !isAdminAcct() && rows.length > 0;
+    const poolOn = isVip() && !!window.Quota && state.poolLim.tr > 0;
+    const show = poolOn || (isVip() && !isAdminAcct() && rows.length > 0);
     box.classList.toggle('hidden', !show);
     box.textContent = '';
     if (!show) return;
+    if (poolOn) { // quỹ chung của mọi tài khoản Nội bộ trong tháng
+      const pt = node('table', 'mb-2 w-full overflow-hidden rounded-lg border border-slate-200 text-xs');
+      const ph = node('tr', 'border-b border-slate-200 bg-slate-50 font-medium text-slate-700');
+      ph.appendChild(node('td', 'px-2 py-1', 'Quỹ chung tháng này'));
+      ph.appendChild(node('td', 'px-2 py-1 text-right', 'Đã dùng / quỹ'));
+      pt.appendChild(ph);
+      for (const [label, kind, unit, div] of [['Dịch bằng Google', 'tr', 'ký tự', 1], ['Giọng đọc Google', 'tts', 'ký tự', 1], ['Nhận dạng đám mây', 'stt', 'phút', 60]]) {
+        const used = poolUsed(kind), lim = state.poolLim[kind];
+        if (!(lim > 0)) continue;
+        const pct = Math.min(100, Math.round(used * 100 / lim));
+        const tr = node('tr', 'border-b border-slate-200 last:border-b-0');
+        tr.appendChild(node('td', 'px-2 py-1', label));
+        tr.appendChild(node('td', 'px-2 py-1 text-right tabular-nums' + (used >= lim ? ' text-red-600' : pct >= 80 ? ' text-amber-600' : ''),
+          `${fmtN(Math.round(used / div))} / ${fmtN(Math.round(lim / div))} ${unit} (${pct}%)`));
+        pt.appendChild(tr);
+      }
+      box.appendChild(pt);
+      if (!(isVip() && !isAdminAcct() && rows.length > 0)) return;
+    }
     const tbl = node('table', 'w-full overflow-hidden rounded-lg border border-slate-200 text-xs');
     const head = node('tr', 'border-b border-slate-200 bg-slate-50 font-medium text-slate-700');
     head.appendChild(node('td', 'px-2 py-1', 'Mức dùng tháng này'));
@@ -3058,6 +3094,7 @@
     state.acct = 'free';
     if (!keep) { setHint('free'); if (profUnsub) { profUnsub(); profUnsub = null; } }
     if (cfgUnsub) { cfgUnsub(); cfgUnsub = null; }
+    if (poolUnsub) { poolUnsub(); poolUnsub = null; poolMonth = ''; }
     state.log = []; state.sharedKey = ''; state.userLimit = { tr: 0, tts: 0, stt: 0 }; state.sttLimit = 0; state.sttOver = 'fallback';
     if (!store.get('gkey', '')) state.gkey = '';
     applyAcct(); renderAll(); closeGate();
@@ -3074,12 +3111,13 @@
     const pick = k => (myLimit[k] > 0 ? myLimit[k] : gLimit[k]) || 0;
     state.userLimit = { tr: pick('tr'), tts: pick('tts'), stt: pick('stt') };
   }
-  const blockedNow = () => { const L = state.userLimit; return (L.tr > 0 && userUsed('tr') >= L.tr) || (L.tts > 0 && userUsed('tts') >= L.tts); };
+  const blockedNow = () => { const L = state.userLimit; return (L.tr > 0 && userUsed('tr') >= L.tr) || (L.tts > 0 && userUsed('tts') >= L.tts) || poolHit('tr', 1) || poolHit('tts', 1); };
   function applyGoogleCfg(g) {
     state.sharedKey = (g && g.key) || '';
     gLimit = { tr: (g && g.userTr) || 0, tts: (g && g.userTts) || 0, stt: (g && g.userStt) || 0 };
     applyLimits();
     state.sttLimit = (g && g.sttLimit) || 0;
+    if (window.Quota) state.poolLim = window.Quota.poolLimits(g, CFG.quota);
     state.sttOver = g && g.sttOver === 'continue' ? 'continue' : 'fallback';
     if (!(isAdminAcct() && store.get('gkey', ''))) state.gkey = state.sharedKey;
     if (!isAdminAcct()) state.ttsKey = '';
@@ -3087,11 +3125,22 @@
     if (limitBlocked && !isAdminAcct() && !blockedNow()) { limitBlocked = false; toast('Đã được cấp thêm giới hạn ký tự, đang dùng lại Google'); }
     if (!state.gkey && !sharedWarned) { sharedWarned = true; toast(isAdminAcct() ? 'Chưa có khóa Google dùng chung. Vào Cài đặt để nhập API key' : 'Quản trị viên chưa cấp khóa dịch chất lượng cao, tạm dịch bằng bản cơ bản. Vui lòng báo quản trị viên'); }
   }
+  // Theo dõi quỹ chung của tháng hiện tại; sang tháng mới thì theo dõi tài liệu tháng mới
+  let poolUnsub = null, poolMonth = '';
+  function watchPool(kit) {
+    const m = monthKey();
+    if (poolUnsub && poolMonth === m) return;
+    if (poolUnsub) poolUnsub();
+    poolMonth = m; state.pool = { tr: 0, tts: 0, stt: 0 };
+    poolUnsub = kit.acct.subscribePool ? kit.acct.subscribePool(m, p => { state.pool = p; renderVipUse(); }, () => { poolUnsub = null; }) : null;
+  }
   function watchGoogleCfg(kit) {
+    watchPool(kit);
     if (cfgUnsub) return;
     cfgUnsub = kit.acct.subscribeGoogleConfig(applyGoogleCfg, () => { // mất quyền (hết hạn/bị khóa) hoặc lỗi: dùng bản miễn phí
       if (cfgUnsub) { cfgUnsub(); cfgUnsub = null; }
       state.sharedKey = ''; gLimit = { tr: 0, tts: 0, stt: 0 }; state.userLimit = { tr: 0, tts: 0, stt: 0 }; state.sttLimit = 0; state.sttOver = 'fallback';
+      if (poolUnsub) { poolUnsub(); poolUnsub = null; poolMonth = ''; }
       if (!(isAdminAcct() && store.get('gkey', ''))) state.gkey = '';
       renderGUsage(); applyAcct();
       if (state.cloudActive) fallbackToBrowser('Không còn quyền dùng khóa Google dùng chung, chuyển sang nhận dạng của trình duyệt');
@@ -3108,7 +3157,7 @@
     const d = { tr: pendingUse.tr, tts: pendingUse.tts, stt: pendingUse.stt };
     if (!d.tr && !d.tts && !d.stt) return;
     pendingUse.tr = pendingUse.tts = pendingUse.stt = 0;
-    try { const kit = await getKit(false); await kit.acct.reportUsage(monthKey(), d); }
+    try { const kit = await getKit(false); await kit.acct.reportUsage(monthKey(), d); watchPool(kit); }
     catch (_) { pendingUse.tr += d.tr; pendingUse.tts += d.tts; pendingUse.stt += d.stt; }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushUsage(); });
@@ -3121,6 +3170,7 @@
     const limitMin = isAdminAcct() ? state.sttLimit : state.userLimit.stt;
     const used = userUsed('stt'), Q = window.CloudSTT.quotaDecision;
     if (!Q({ usedSec: used, addSec: 0, limitMin, mode: state.sttOver }).allow) return { allow: false, warn: false, over: true };
+    if (poolHit('stt', 0)) { poolNotice('nhận dạng đám mây'); return { allow: false, warn: false, over: true }; }
     reportUsage('stt', seconds);
     const post = Q({ usedSec: used, addSec: seconds, limitMin, mode: state.sttOver });
     return { allow: true, warn: post.warn, over: post.over };
@@ -3337,9 +3387,11 @@
     const sum = k => users.reduce((a, u) => a + ((u.usage && u.usage[m] && u.usage[m][k]) || 0), 0);
 
     // 1) Hạn mức Google
-    sG.appendChild(meter('Google Cloud Translation (ký tự)', sum('tr'), g.trLimit || 0));
-    sG.appendChild(meter('Giọng Google WaveNet (ký tự)', sum('tts'), g.ttsLimit == null ? 4000000 : g.ttsLimit));
-    sG.appendChild(meter('Google Speech-to-Text (phút)', Math.round(sum('stt') / 60), g.sttLimit || 0));
+    const QD = Object.assign({ tr: 500000, tts: 4000000, sttMin: 60 }, window.Quota ? window.Quota.DEFAULTS : {}, CFG.quota || {});
+    const PL = window.Quota ? window.Quota.poolLimits(g, CFG.quota) : { tr: g.trLimit || 0, tts: g.ttsLimit || 0, stt: (g.sttLimit || 0) * 60 };
+    sG.appendChild(meter('Google Cloud Translation (ký tự)', sum('tr'), PL.tr));
+    sG.appendChild(meter('Giọng Google WaveNet (ký tự)', sum('tts'), PL.tts));
+    sG.appendChild(meter('Google Speech-to-Text (phút)', Math.round(sum('stt') / 60), Math.round(PL.stt / 60)));
     sG.appendChild(node('p', 'mt-1 text-xs text-slate-500', 'Số liệu cộng từ các thiết bị của các tài khoản tự báo, chỉ mang tính tham khảo (thiết bị không báo được thì không tính). Số liệu chính xác và tiền thực tế xem tại Google Cloud Console → Billing và APIs & Services → Quotas. Ưu đãi miễn phí của Translation tính theo tín dụng hằng tháng, không phải số ký tự cố định, nên hạn mức dịch do bạn tự đặt.'));
     const form = node('div', 'mt-2 rounded-lg border border-slate-200 p-3');
     const mkInput = (label, type, val, ph) => {
@@ -3347,15 +3399,15 @@
       const i = node('input', 'mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2'); i.type = type; i.value = val; if (ph) i.placeholder = ph; i.autocomplete = 'off';
       form.appendChild(i); admFmtHint(i); return i;
     };
-    const inTr = mkInput('Hạn mức dịch mỗi tháng (ký tự, 0 = chưa đặt)', 'number', String(g.trLimit || 0));
-    const inTts = mkInput('Hạn mức giọng đọc mỗi tháng (ký tự)', 'number', String(g.ttsLimit == null ? 4000000 : g.ttsLimit));
-    const inStt = mkInput('Hạn mức nhận dạng đám mây mỗi tháng (phút, 0 = chưa đặt; chỉ áp dụng cho chính quản trị viên)', 'number', String(g.sttLimit || 0));
+    const inTr = mkInput('Quỹ chung dịch mỗi tháng cho mọi tài khoản Nội bộ (ký tự; 0 = mặc định ' + fmtN(QD.tr) + ', mức miễn phí của Google)', 'number', String(g.trLimit || 0));
+    const inTts = mkInput('Quỹ chung giọng đọc mỗi tháng (ký tự; 0 = mặc định ' + fmtN(QD.tts) + ')', 'number', String(g.ttsLimit == null ? 0 : g.ttsLimit));
+    const inStt = mkInput('Quỹ chung nhận dạng đám mây mỗi tháng (phút; 0 = mặc định ' + fmtN(QD.sttMin) + ')', 'number', String(g.sttLimit || 0));
     form.appendChild(node('label', 'mt-2 block text-sm', 'Khi hết hạn mức nhận dạng đám mây'));
     const selOver = node('select', 'mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2');
     for (const [v, t] of [['fallback', 'Quay về nhận dạng của trình duyệt (miễn phí, một ngôn ngữ)'], ['continue', 'Cho dùng tiếp (có thể phát sinh thêm chi phí)']]) { const o = node('option', '', t); o.value = v; selOver.appendChild(o); }
     selOver.value = g.sttOver === 'continue' ? 'continue' : 'fallback';
     form.appendChild(selOver);
-    if ((g.sttLimit || 0) > 0 && !(g.userStt > 0)) form.appendChild(node('p', 'mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800', 'Chưa đặt hạn mức mỗi tài khoản nhận dạng đám mây: mọi tài khoản đang được dùng không giới hạn. Hạn mức tổng chỉ áp dụng cho chính quản trị viên; hãy đặt hạn mức mỗi tài khoản ở mục bên dưới.'));
+    form.appendChild(node('p', 'mt-2 rounded-lg bg-brand-50 p-2 text-xs text-brand-900', 'Mọi tài khoản Nội bộ và quản trị viên dùng chung quỹ này. Hết quỹ thì ứng dụng tự chuyển sang dịch cơ bản, giọng đọc của thiết bị và nhận dạng của trình duyệt (nếu chọn "Quay về nhận dạng của trình duyệt" ở trên). Quỹ mới bắt đầu từ ngày 1 hằng tháng.'));
     const inKey = mkInput('Khóa Google dùng chung cho tài khoản Nội bộ (Translation + Text-to-Speech + Speech-to-Text)', 'password', '', g.key ? 'Đã lưu. Nhập khóa mới để thay thế' : 'Dán API key (AIza…)');
     form.appendChild(node('p', 'mt-1 text-xs text-slate-500', 'Khóa chỉ được máy chủ trả cho quản trị viên và tài khoản Nội bộ còn hạn. Nên giới hạn khóa theo tên miền và theo API trong Google Cloud Console, và đổi khóa khi có người hết hạn.'));
     const save = node('button', 'mt-3 w-full rounded-xl bg-brand-600 py-2 text-sm font-medium text-white', 'Lưu hạn mức và khóa');

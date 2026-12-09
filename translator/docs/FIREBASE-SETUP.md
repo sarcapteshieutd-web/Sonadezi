@@ -104,3 +104,12 @@ Bản này thêm tài liệu `rooms/{id}/summary/main` (chủ phòng ghi, ngư�
 
 ## Cập nhật quy tắc bản v86: giới hạn riêng từng tài khoản
 Hồ sơ `users/{uid}` có thêm trường `limits` (`tr`, `tts`: ký tự; `stt`: phút) là giới hạn riêng mỗi tháng của tài khoản, chỉ quản trị viên được ghi. Cần dán lại `firebase/firestore.rules` vào Firebase Console → Firestore → Rules và bấm **Publish** thì nút "Lưu giới hạn riêng" trong bảng quản trị mới hoạt động.
+
+## Cập nhật quy tắc bản v93: quỹ hạn mức chung theo tháng
+
+- Mọi tài khoản Nội bộ và quản trị viên dùng chung một quỹ mỗi tháng, lưu ở tài liệu `pool/mYYYYMM` (ví dụ `pool/m202612`): `tr`, `tts` (ký tự), `stt` (giây nhận dạng đám mây). Mỗi lần thiết bị báo số liệu sử dụng, số liệu được cộng vào hồ sơ tài khoản và vào quỹ trong cùng một lần ghi.
+- Mặc định theo mức miễn phí của Google Cloud (khai báo ở `config.js`, mục `quota`): dịch 500.000 ký tự, giọng đọc 4.000.000 ký tự, nhận dạng đám mây 60 phút. Quản trị viên nhập số khác 0 trong mục Quản trị thì số đó được dùng.
+- Hết quỹ: ứng dụng tự chuyển sang dịch cơ bản, giọng đọc của thiết bị và nhận dạng của trình duyệt (nếu "Khi hết hạn mức nhận dạng đám mây" là "Quay về nhận dạng của trình duyệt"). Quỹ mới bắt đầu từ ngày 1 hằng tháng.
+- Quy tắc: tài khoản Nội bộ còn hạn và quản trị viên đọc được quỹ; chỉ được cộng thêm (không giảm), mỗi lần cộng tối đa 200.000 ký tự hoặc 3.600 giây; chỉ quản trị viên xóa (đặt lại) quỹ. Kiểm thử: `firebase/rules-test-vip.js`, mục "Quỹ hạn mức chung".
+- **Bắt buộc:** dán lại toàn bộ `firebase/firestore.rules` vào Firebase Console → Firestore Database → Rules rồi bấm **Publish**. Chưa Publish thì ứng dụng không ghi và không đọc được quỹ (vẫn chạy bình thường, nhưng chưa tự chặn theo quỹ chung).
+- Lưu ý: số liệu do thiết bị tự báo khoảng 20 giây một lần, nên quỹ có thể vượt nhẹ khi nhiều người dùng cùng lúc. Nên đặt thêm cảnh báo ngân sách trong Google Cloud Billing để theo dõi.

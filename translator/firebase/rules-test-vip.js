@@ -132,6 +132,26 @@ const t = (name, got, exp) => {
   t('sttPrice kiểu chữ bị chặn', await call('PATCH', '/config/billing', adm.tok, { ...bill, sttPrice: S('re') }), 'deny');
   t('VIP không ghi được sttPrice', await call('PATCH', '/config/billing', a.tok, { ...bill, sttPrice: { doubleValue: 0.016 } }), 'deny');
 
+  console.log('--- Quỹ hạn mức chung theo tháng (pool/m202612)');
+  const P = '/pool/m' + new Date(now).toISOString().slice(0, 7).replace('-', '');
+  t('VIP còn hạn tạo quỹ tháng', await call('PATCH', P, a.tok, { tr: N(1200), tts: N(800), stt: N(30), updatedAt: N(now) }), 'ok');
+  t('VIP còn hạn đọc quỹ', await call('GET', P, a.tok), 'ok');
+  t('Quản trị viên đọc quỹ', await call('GET', P, adm.tok), 'ok');
+  t('VIP cộng thêm vào quỹ', await call('PATCH', P, a.tok, { tr: N(5200), updatedAt: N(now) }, ['tr', 'updatedAt']), 'ok');
+  t('Giảm số đã dùng của quỹ bị chặn', await call('PATCH', P, a.tok, { tr: N(100) }, ['tr']), 'deny');
+  t('Một lần cộng quá 200.000 ký tự bị chặn', await call('PATCH', P, a.tok, { tr: N(5200 + 200001) }, ['tr']), 'deny');
+  t('Một lần cộng quá 3.600 giây nhận dạng bị chặn', await call('PATCH', P, a.tok, { stt: N(30 + 3601) }, ['stt']), 'deny');
+  t('Thêm trường lạ vào quỹ bị chặn', await call('PATCH', P, a.tok, { khac: N(1) }, ['khac']), 'deny');
+  t('Giá trị kiểu chữ bị chặn', await call('PATCH', P, a.tok, { tts: S('nhieu') }, ['tts']), 'deny');
+  t('Tài khoản bị khóa không đọc quỹ', await call('GET', P, b.tok), 'deny');
+  t('Tài khoản bị khóa không cộng quỹ', await call('PATCH', P, b.tok, { tr: N(6000) }, ['tr']), 'deny');
+  t('Tài khoản hết hạn không cộng quỹ', await call('PATCH', P, exp.tok, { tr: N(6000) }, ['tr']), 'deny');
+  t('Người ẩn danh không đọc quỹ', await call('GET', P, anon.tok), 'deny');
+  t('Mã tháng sai dạng bị chặn', await call('PATCH', '/pool/thang-nay', a.tok, { tr: N(1) }), 'deny');
+  t('VIP không liệt kê quỹ các tháng', await call('GET', '/pool', a.tok), 'deny');
+  t('VIP không xóa quỹ', await call('DELETE', P, a.tok), 'deny');
+  t('Quản trị viên xóa (đặt lại) quỹ', await call('DELETE', P, adm.tok), 'ok');
+
   console.log('\nKẾT QUẢ: ' + pass + ' đạt, ' + fail + ' lỗi');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('LỖI KHI CHẠY', e); process.exit(2); });
