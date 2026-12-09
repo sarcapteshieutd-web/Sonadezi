@@ -95,3 +95,19 @@ test('interpNotes: nêu nhãn ngoại ngữ, quy tắc đối chiếu và mục 
   assert.ok(n.rules[0].startsWith('6. ') && n.rules[1].includes('mục VIII'));
   assert.ok(n.section.startsWith('VIII. '));
 });
+
+test('printDoc: escape nội dung người dùng, có logo và tiêu đề song ngữ', () => {
+  const html = R.printDoc({ meta: [['Ngày / Date', '09/12/2026']], rows: [{ time: '08:00', src: '<b>Hi</b> & "you"', out: 'Xin chào', fromName: 'Tiếng Anh', toName: 'Tiếng Việt' }] });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /icons\/logo-full\.png/);
+  assert.match(html, /Interpretation Transcript/);
+  assert.ok(html.includes('&lt;b&gt;Hi&lt;/b&gt; &amp; &quot;you&quot;'));
+  assert.ok(!html.includes('<b>Hi</b>'));
+  assert.match(html, /Bản dịch<br><i>Translation/);
+});
+
+test('printDoc: không có bản dịch thì in một cột nội dung', () => {
+  const html = R.printDoc({ title: 'Toàn văn cuộc họp', rows: [{ time: '08:01', src: 'Hello' }] });
+  assert.ok(!html.includes('Translation'));
+  assert.match(html, /Nội dung<br><i>Content/);
+});

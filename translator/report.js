@@ -97,7 +97,46 @@
     };
   }
 
-  const api = { buildReport, fmtDuration, toCsv, pickText, toTranscript, minutesTranscript, interpNotes };
+
+  // Bản in mang thương hiệu (In / Lưu PDF) cho đoạn chat hoặc toàn văn cuộc họp: trả về một trang HTML hoàn chỉnh.
+  // rows: [{ time, src, out?, fromName?, toName? }]; không có out thì in một cột nội dung (toàn văn theo một ngôn ngữ).
+  // Mọi nội dung do người dùng nhập đều được escape.
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function printDoc({ title = 'Biên bản phiên dịch', titleEn = 'Interpretation Transcript', meta = [], rows = [], base = '', note = '' } = {}) {
+    const two = rows.some(r => r.out != null);
+    const head = two
+      ? '<tr><th class="n">#</th><th class="t">Giờ<br><i>Time</i></th><th>Lời gốc<br><i>Original</i></th><th>Bản dịch<br><i>Translation</i></th></tr>'
+      : '<tr><th class="n">#</th><th class="t">Giờ<br><i>Time</i></th><th>Nội dung<br><i>Content</i></th></tr>';
+    const body = rows.map((r, i) => two
+      ? `<tr><td class="n">${i + 1}</td><td class="t">${esc(r.time)}</td><td>${r.fromName ? `<span class="lg">${esc(r.fromName)}</span>` : ''}${esc(r.src)}</td><td class="o">${r.toName ? `<span class="lg">${esc(r.toName)}</span>` : ''}${esc(r.out)}</td></tr>`
+      : `<tr><td class="n">${i + 1}</td><td class="t">${esc(r.time)}</td><td>${esc(r.src)}</td></tr>`).join('');
+    const metaHtml = meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+      (base ? `<base href="${esc(base)}"><link rel="stylesheet" href="fonts.css">` : '') +
+      '<style>' +
+      '@page{size:A4;margin:16mm 14mm 18mm}*{box-sizing:border-box}' +
+      'body{margin:0;font-family:"Be Vietnam Pro",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;font-size:10.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.hd{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:3px solid #0d4792}' +
+      '.hd img{height:54px;width:auto}.hd .org{font-size:8.5pt;font-weight:700;letter-spacing:.12em;color:#0d4792;text-transform:uppercase}' +
+      '.hd h1{margin:2px 0 0;font-size:16pt;color:#072a58;line-height:1.2}.hd h1 i{display:block;font-size:10.5pt;font-weight:500;color:#475569}' +
+      'dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin:12px 0 14px;padding:10px 12px;background:#eef4fc;border-radius:8px}dl div{min-width:0}' +
+      'dt{font-size:7.5pt;text-transform:uppercase;letter-spacing:.08em;color:#475569}dd{margin:0;font-weight:600;color:#072a58}' +
+      'table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}' +
+      'th{background:#0d4792;color:#fff;text-align:left;font-size:8.5pt;font-weight:600;padding:6px 8px;vertical-align:bottom}th i{font-weight:400;opacity:.8}' +
+      'td{padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even) td{background:#f8fafc}' +
+      '.n{width:2.2em;text-align:right;color:#64748b}.t{width:4.2em;white-space:nowrap;color:#475569;font-variant-numeric:tabular-nums}' +
+      'th.n,th.t{color:#fff}.ft span:last-child{white-space:nowrap;font-weight:600;color:#0d4792}.o{font-weight:600;color:#072a58}.lg{display:block;font-size:7.5pt;font-weight:600;letter-spacing:.04em;color:#64748b;text-transform:uppercase}' +
+      '.ft{margin-top:14px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:8pt;color:#64748b;display:flex;justify-content:space-between;gap:12px}' +
+      '@media screen{body{max-width:210mm;margin:0 auto;padding:16mm 14mm}}' +
+      '</style></head><body>' +
+      `<header class="hd"><img src="icons/logo-full.png" alt="Sonadezi Long Thành"><div><div class="org">Sonadezi Long Thành</div><h1>${esc(title)}<i>${esc(titleEn)}</i></h1></div></header>` +
+      (metaHtml ? `<dl>${metaHtml}</dl>` : '') +
+      `<table><thead>${head}</thead><tbody>${body}</tbody></table>` +
+      `<div class="ft"><span>${esc(note || 'Bản ghi tạo tự động bằng ứng dụng Phiên dịch trực tuyến. Nội dung dịch máy chỉ có giá trị tham khảo. / Machine-generated transcript, for reference only.')}</span><span>Sonadezi Long Thành</span></div>` +
+      '</body></html>';
+  }
+
+  const api = { buildReport, fmtDuration, toCsv, pickText, toTranscript, minutesTranscript, interpNotes, printDoc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RoomReport = api;
 })(typeof window !== 'undefined' ? window : globalThis);
