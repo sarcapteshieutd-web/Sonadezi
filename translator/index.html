@@ -266,12 +266,6 @@
         </button>
         <select id="selTgt" aria-label="Ngôn ngữ đích" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-3 text-center text-[0.9375rem] font-semibold text-brand-700"></select>
       </div>
-      <div id="quickLangs" role="group" aria-label="Chọn nhanh ngoại ngữ (cặp với tiếng Việt)">
-        <button type="button" class="ql" data-qlang="en" aria-pressed="false"><span class="ql-c">EN</span>Anh</button>
-        <button type="button" class="ql" data-qlang="zh" aria-pressed="false"><span class="ql-c">中</span>Trung</button>
-        <button type="button" class="ql" data-qlang="ja" aria-pressed="false"><span class="ql-c">日</span>Nhật</button>
-        <button type="button" class="ql" data-qlang="ko" aria-pressed="false"><span class="ql-c">한</span>Hàn</button>
-      </div>
       <p id="gUsage" class="mt-1.5 hidden text-center text-[0.6875rem] text-slate-500" aria-live="polite"></p>
       <p id="mmUsage" class="mt-1.5 hidden text-center text-[0.6875rem] text-amber-600" aria-live="polite"></p>
     </section>
@@ -337,8 +331,6 @@
         <button id="btnDensity" type="button" aria-label="Xem gọn" aria-pressed="false" title="Xem gọn / thoải mái" class="rounded-full bg-white p-1.5 text-slate-500 shadow ring-1 ring-slate-200"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
         <button id="btnFontMinus" aria-label="Giảm cỡ chữ" title="Giảm cỡ chữ" class="rounded-full bg-white px-2 py-1 text-xs font-semibold text-slate-500 shadow ring-1 ring-slate-200">A−</button>
         <button id="btnFontPlus" aria-label="Tăng cỡ chữ" title="Tăng cỡ chữ" class="rounded-full bg-white px-2 py-1 text-sm font-semibold text-slate-500 shadow ring-1 ring-slate-200">A+</button>
-        </div>
-        <button id="btnView" type="button" aria-label="Hiển thị: tìm, xem gọn, cỡ chữ" aria-expanded="false" aria-controls="viewMenu" title="Hiển thị" class="rounded-full bg-white text-sm font-semibold text-slate-500 shadow ring-1 ring-slate-200">Aa</button>
         <button id="btnDual" aria-label="Chia hai ô trái phải" title="Chia hai ô trái phải" class="rounded-full bg-white p-1.5 text-slate-500 shadow ring-1 ring-slate-200"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button>
         <button id="btnRoom" aria-label="Phòng họp xem chung (mã QR)" title="Phòng họp xem chung (mã QR)" class="relative rounded-full bg-white p-1.5 text-slate-500 shadow ring-1 ring-slate-200">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg>
@@ -348,6 +340,8 @@
         <button id="btnBig" aria-label="Màn hình lớn" title="Màn hình lớn" aria-pressed="false" class="rounded-full bg-white p-1.5 text-slate-500 shadow ring-1 ring-slate-200">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
         </button>
+        </div>
+        <button id="btnView" type="button" aria-label="Hiển thị và công cụ" aria-expanded="false" aria-controls="viewMenu" title="Hiển thị và công cụ" class="rounded-full bg-white text-slate-500 shadow ring-1 ring-slate-200"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
 
     </div>
@@ -372,7 +366,7 @@
         <img src="icons/logo-full.png" alt="Sonadezi Long Thành" class="h-24 w-auto mix-blend-multiply" width="85" height="100" />
         <p>Bấm nút micro bên dưới hoặc gõ văn bản để bắt đầu.</p>
         <ol id="emptyTips" class="empty-steps">
-          <li><b>1</b><span>Chọn ngoại ngữ: chạm Anh, Trung, Nhật hoặc Hàn.</span></li>
+          <li><b>1</b><span>Chọn cặp ngôn ngữ ở ô phía trên.</span></li>
           <li><b>2</b><span>Chọn chế độ: Hội thoại, Họp hoặc Biên bản.</span></li>
           <li><b>3</b><span>Bấm micro để nói. Bấm ⇄ để đổi người nói.</span></li>
         </ol>
