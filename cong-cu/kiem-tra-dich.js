@@ -77,6 +77,8 @@ const thuMucTest = path.join(APP, 'tests');
 const fileTest = fs.existsSync(thuMucTest)
   ? fs.readdirSync(thuMucTest).filter(f => f.endsWith('.test.js')).map(f => path.join(thuMucTest, f))
   : [];
+// Kiểm thử của công cụ đo (cong-cu/*.test.js) chạy cùng
+fileTest.push(...fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js')).map(f => path.join(__dirname, f)));
 if (fileTest.length) {
   const r = chay(process.execPath, ['--test', '--test-reporter=tap', ...fileTest]);
   const out = (r.stdout || '') + (r.stderr || '');
