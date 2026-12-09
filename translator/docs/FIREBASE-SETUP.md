@@ -78,11 +78,11 @@ Lưu ý: các bước dưới đây tôi đã kiểm thử bằng Firebase Emula
 4. **Cấp quyền quản trị:** Firestore Database → **Start collection** (hoặc **Add collection**) đặt tên `admins` → **Document ID** = mã tài khoản vừa sao chép → thêm một trường bất kỳ (ví dụ `role` = `admin`) → **Save**. Đây là cách duy nhất cấp quyền quản trị: ứng dụng không thể tự ghi vào `admins`, nên không ai tự nâng quyền được.
 5. Bấm **Kiểm tra lại** (hoặc tải lại trang). Tài khoản của bạn thành *Quản trị viên*; *Cài đặt* có nút **Quản trị tài khoản và hạn mức**.
 6. Trong bảng quản trị, nhập **Khóa Google dùng chung** (Cloud Translation + Cloud Text-to-Speech) và hạn mức dịch/đọc mỗi tháng, bấm **Lưu**. Nên giới hạn khóa theo tên miền (HTTP referrer) và theo API.
-7. Điền thông tin nhận thanh toán trong `config.js` (`donate.bank`, `donate.qrImage`, `plans`): thông tin này hiện cho người chờ duyệt.
+7. Bản nội bộ không tính phí: không cần khai báo thông tin thanh toán. Màn hình chờ duyệt chỉ hiện email và mã tài khoản để gửi quản trị viên.
 
 ### 9.2. Vận hành hằng ngày
-- Người dùng đăng ký và chuyển khoản; quản trị viên mở bảng quản trị, mục **Chờ duyệt**, bấm **Duyệt 1 tháng** sau khi đối chiếu tiền đã nhận (nội dung chuyển khoản là email của người dùng). Người dùng được kích hoạt ngay, không cần tải lại.
-- Gia hạn: **Gia hạn +1 tháng**. Muốn thu quyền ngay: **Khóa** (VIP đang mở sẽ bị hạ về Miễn phí trong vài giây và không nhận lại khóa Google).
+- Nhân viên đăng ký; quản trị viên mở bảng quản trị, mục **Chờ duyệt**, bấm **Duyệt 1 tháng** sau khi xác nhận đúng nhân viên công ty. Người dùng được kích hoạt ngay, không cần tải lại.
+- Gia hạn: **Gia hạn +1 tháng**. Muốn thu quyền ngay: **Khóa** (VIP đang mở sẽ bị hạ về bản Dùng thử trong vài giây và không nhận lại khóa Google).
 - Theo dõi: mục **Hạn mức Google tháng này** cộng số ký tự do các thiết bị VIP tự báo. Đây không phải số đo của Google; hãy đối chiếu với Google Cloud Console và đặt **Budget alert** trong Billing.
 
 ### 9.3. Cơ chế bảo vệ và giới hạn

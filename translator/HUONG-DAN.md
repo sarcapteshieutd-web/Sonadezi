@@ -9,7 +9,7 @@ translator/
 ├── styles.css           # CSS Tailwind đã build sẵn (không cần mạng/CDN)
 ├── tailwind.config.js   # Bảng màu thương hiệu Sonadezi (chỉ cần khi sửa giao diện)
 ├── input.css
-├── config.js            # Cấu hình nút Ủng hộ / gói sử dụng (sửa tệp này, không cần sửa mã)
+├── config.js            # Cấu hình nhận diện giọng nói, thuật ngữ, Firebase (sửa tệp này, không cần sửa mã)
 ├── manifest.json        # Khai báo PWA (tên, biểu tượng, màu, chế độ standalone)
 ├── service-worker.js    # Cache để cài được và chạy khi mạng yếu
 ├── HUONG-DAN.md         # Tài liệu này
@@ -98,6 +98,8 @@ Cảnh báo bảo mật: khóa nhập trên trình duyệt chỉ lưu tại thi�
 
 ## 6b. Tài khoản Miễn phí và VIP
 > **Từ bản v86 (dùng nội bộ Sonadezi Long Thành):** tài khoản "VIP" được gọi là **tài khoản Nội bộ**; mọi chỗ ghi "VIP" trong tài liệu này hiểu là "Nội bộ". Nút Ủng hộ, bảng giá gói và phần thanh toán ở màn hình chờ duyệt đã được ẩn (cấu hình `donate`, `plans` trong `config.js` để trống). Quản trị viên duyệt là dùng được, hạn dùng vẫn theo tháng.
+>
+> **Từ bản v89 (bỏ toàn bộ yếu tố tính phí trên giao diện nhân viên):** tài khoản "Miễn phí" đổi tên thành **bản Dùng thử** (không cần đăng nhập, chức năng giữ nguyên). Đã gỡ hẳn nút và cửa sổ Ủng hộ, bảng giá gói, mục `donate`/`plans` trong `config.js` và phần thanh toán ở màn hình chờ duyệt. Nhân viên không còn thấy chữ "miễn phí", "cần API key" hay ước tính chi phí; bảng "Mức dùng tháng này" chỉ hiện khi quản trị viên có đặt giới hạn cho tài khoản. Các bảng đo, đơn giá và ước tính chi phí Google vẫn giữ trong phần của quản trị viên để kiểm soát ngân sách.
 > Bảng quản trị có thêm: nút **Gia hạn +1 tháng cho tất cả**; số **phút nhận dạng đám mây** đã dùng của từng tài khoản; mục **Giới hạn riêng mỗi tháng** trong thẻ từng tài khoản đang hoạt động (dịch, đọc, nhận dạng; nhập 0 để theo mức chung). Giới hạn riêng lớn hơn 0 thì thay cho mức chung của tài khoản đó.
 Khi mở ứng dụng lần đầu (hoặc sau khi chọn *Cài đặt → Đổi tài khoản*), ứng dụng hiện màn hình chọn loại tài khoản. Lựa chọn được nhớ trên thiết bị.
 
@@ -115,10 +117,10 @@ VIP và quản trị viên chọn nguồn giọng đọc ở hai nơi, luôn đ�
 
 ### Dành cho người dùng VIP
 1. Ở màn hình chọn tài khoản, chọn **Đăng ký tài khoản VIP**, nhập họ tên, email và mật khẩu (tối thiểu 8 ký tự).
-2. Màn hình **chờ duyệt** hiện thông tin thanh toán (gói, ngân hàng, mã QR, nội dung chuyển khoản là email của bạn). Chuyển khoản theo hướng dẫn rồi chờ quản trị viên cấp quyền.
-3. Khi quản trị viên duyệt, màn hình tự cập nhật và bạn vào luôn bản VIP. Có thể bấm **Dùng bản Miễn phí tạm thời** trong lúc chờ.
+2. Màn hình **chờ duyệt** hiện email và mã tài khoản để gửi quản trị viên. Chờ quản trị viên cấp quyền (không cần thanh toán).
+3. Khi quản trị viên duyệt, màn hình tự cập nhật và bạn vào luôn bản VIP. Có thể bấm **Dùng thử trong lúc chờ duyệt**.
 4. *Cài đặt* hiển thị **số ngày còn lại** của gói, ngày hết hạn và mức bạn đã dùng trong tháng. Còn 3 ngày trở xuống, ứng dụng nhắc gia hạn.
-5. Hết hạn hoặc bị khóa: ứng dụng tự chuyển về bản Miễn phí. Gia hạn bằng cách thanh toán và báo quản trị viên; được gia hạn là tự lên lại VIP, không cần đăng nhập lại.
+5. Hết hạn hoặc bị khóa: ứng dụng tự chuyển về bản Dùng thử. Liên hệ quản trị viên để gia hạn; được gia hạn là tự lên lại bản Nội bộ, không cần đăng nhập lại.
 6. Quên mật khẩu: nhập email vào ô đăng nhập rồi bấm **Quên mật khẩu** để nhận thư đặt lại.
 
 ### Dành cho quản trị viên
@@ -167,8 +169,8 @@ Sau đó tăng số phiên bản `CACHE` trong `service-worker.js`.
 - Dữ liệu chỉ nằm trên thiết bị người dùng, không gửi lên máy chủ nào ngoài dịch vụ dịch (MyMemory/Google).
 - Nút **Sao chép lời nhắc tóm tắt bằng Claude**: tải tệp **.txt** của đoạn chat, bấm nút này để sao chép lời nhắc, rồi mở Claude (nút *Mở Claude*), đính kèm tệp và dán lời nhắc để nhận tóm tắt và sơ đồ cây Mermaid theo chủ đề; dán mã Mermaid vào mermaid.live để xem sơ đồ. Cách này không gọi API nên không phát sinh chi phí API; đoạn chat chỉ rời thiết bị khi bạn tự đính kèm vào Claude.
 
-## 10. Nút Ủng hộ và gói sử dụng
-Nút trái tim ở đầu trang mở cửa sổ ủng hộ. Nội dung lấy từ `config.js`: QR chuyển khoản, thông tin tài khoản, liên kết thanh toán (chỉ nhận `https://`) và danh sách gói. Để trống thì mục tương ứng không hiện.
+## 10. Nút Ủng hộ và gói sử dụng (đã gỡ từ bản v89)
+Bản nội bộ không tính phí nên nút Ủng hộ, cửa sổ ủng hộ và bảng giá gói đã được gỡ khỏi mã. Phần dưới đây chỉ giữ để tham khảo nếu sau này cần bán gói.
 
 Hạn chế quan trọng: ứng dụng chỉ chạy trên trình duyệt, không có máy chủ, nên **không thể tự xác nhận thanh toán, cấp hay khóa gói**. Các nút chỉ chuyển người dùng sang trang thanh toán của bạn. Nếu cần bán gói thật (chỉ người đã trả tiền mới dùng được), phải bổ sung máy chủ có đăng nhập và cổng thanh toán (ví dụ PayOS, Stripe) và dịch vụ dịch trả phí; việc này cần thiết kế riêng.
 
@@ -342,7 +344,7 @@ Chế độ riêng, độc lập với Chế độ họp, Hội nghị và Phòn
 - **Cuộc họp có phiên dịch** (tài khoản VIP hoặc quản trị viên, cần khóa Google dùng chung): ở bảng nhập thông tin, đánh dấu ô "Cuộc họp có phiên dịch". Ứng dụng ghi chữ cả tiếng Việt và ngoại ngữ đang chọn (Anh, Trung, Nhật, Hàn) bằng nhận dạng Google Cloud, không dịch, mỗi câu kèm nhãn ngôn ngữ. Lời nhắc yêu cầu lấy câu tiếng Việt làm nội dung chính, dùng câu ngoại ngữ để đối chiếu và lập thêm mục VIII "Điểm lệch giữa lời gốc và lời phiên dịch". Thời gian ghi được tính vào hạn mức nhận dạng đám mây. Ô chọn bị khóa kèm lý do khi chưa đủ điều kiện.
 - Lời nhắc có sẵn vai trò thư ký, thông tin cuộc họp, quy tắc "không suy đoán, thiếu thì ghi Chưa ghi nhận, số liệu nghi sai đánh dấu cần xác nhận lại" và cấu trúc biên bản 7 phần (thông tin chung, tóm tắt điều hành, thảo luận chính, đã thống nhất, tồn đọng, công việc tiếp theo, điểm cần kiểm tra lại).
 - Chi phí: nhận diện giọng nói của trình duyệt không tính phí và chế độ này không gọi dịch vụ dịch. Phần tóm tắt thực hiện trên tài khoản Claude/ChatGPT của bạn, theo gói bạn đang dùng.
-- Giới hạn: bản ghi không phân biệt người nói và có thể sai tên riêng, số liệu; bạn cần rà soát trước khi ban hành. Không lưu file âm thanh. Cần mạng, để ứng dụng ở phía trước và giữ màn hình sáng. Tài khoản Miễn phí không lưu đoạn chat nên cần lấy lời nhắc ngay sau khi dừng.
+- Giới hạn: bản ghi không phân biệt người nói và có thể sai tên riêng, số liệu; bạn cần rà soát trước khi ban hành. Không lưu file âm thanh. Cần mạng, để ứng dụng ở phía trước và giữ màn hình sáng. Bản Dùng thử không lưu đoạn chat nên cần lấy lời nhắc ngay sau khi dừng.
 - Bản ghi sẽ được gửi sang dịch vụ AI mà bạn dán vào; cân nhắc tính bảo mật của cuộc họp trước khi dùng.
 
 ## Thay đổi giao diện bản v80

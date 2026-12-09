@@ -63,7 +63,7 @@
     .big #btnBigExit { display: inline-flex; }
     .big #inputRow, .big #langBar, .big #viewerBar { display: none; }
     /* Chế độ người xem: chỉ đọc */
-    .viewer #emptyTips, .viewer #btnDonate, .viewer #btnExport, .viewer #btnClearHist, .viewer #btnSettings, .viewer #btnInstall,
+    .viewer #emptyTips, .viewer #btnExport, .viewer #btnClearHist, .viewer #btnSettings, .viewer #btnInstall,
     .viewer #langBar, .viewer #dock, .viewer #meetingBar, .viewer #modeBar, .viewer #btnRoom { display: none !important; }
     /* Chế độ ghi biên bản: chỉ ghi chữ tiếng Việt, không dịch */
     .minutes #langBar, .minutes #btnConf, .minutes #btnMeeting, .minutes #btnMbOpts, .minutes #mbOpts, .minutes [data-hide-minutes] { display: none !important; }
@@ -146,8 +146,8 @@
       <h2 id="gateTitle">Chọn loại tài khoản</h2>
       <p class="gt-sub">Phiên dịch trực tuyến Sonadezi Long Thành</p>
       <button type="button" id="gateFree" class="gt-card">
-        <b>Tài khoản Miễn phí</b>
-        <span class="gt-line">Dịch bằng MyMemory · Giọng đọc của thiết bị</span>
+        <b>Dùng thử, không cần đăng nhập</b>
+        <span class="gt-line">Dịch cơ bản (MyMemory) · Giọng đọc của thiết bị</span>
         <span class="gt-small">Không lưu và không xuất được đoạn chat · Không có chế độ hội nghị</span>
       </button>
       <div class="gt-card vip">
@@ -182,7 +182,7 @@
           <p id="gsText" class="gs-text"></p>
           <div id="gsPay" class="gs-pay"></div>
           <button id="gsRecheck" type="button" class="gt-btn">Kiểm tra lại</button>
-          <button id="gsFree" type="button" class="gt-btn gt-btn2">Dùng bản Miễn phí tạm thời</button>
+          <button id="gsFree" type="button" class="gt-btn gt-btn2">Dùng thử trong lúc chờ duyệt</button>
           <p class="gt-links"><button type="button" id="gsLogout" class="gt-link">Đăng xuất</button></p>
         </div>
       </div>
@@ -443,7 +443,7 @@
           <button id="btnCopyUid" type="button" class="shrink-0 rounded border border-slate-300 px-1.5 py-0.5">Sao chép</button>
         </div>
         <button id="btnAdmin" type="button" class="mt-2 hidden w-full rounded-lg border border-brand-600 py-1.5 text-sm font-medium text-brand-600">Quản trị tài khoản và hạn mức</button>
-        <p id="freeNote" class="mt-1 hidden text-xs text-slate-500">Tài khoản Miễn phí dùng MyMemory và giọng của thiết bị, không lưu/xuất đoạn chat, không có chế độ hội nghị. Chọn "Đổi tài khoản" để đăng nhập tài khoản Nội bộ.</p>
+        <p id="freeNote" class="mt-1 hidden text-xs text-slate-500">Bản Dùng thử dịch bằng MyMemory và đọc bằng giọng của thiết bị, không lưu/xuất đoạn chat, không có chế độ hội nghị. Chọn "Đổi tài khoản" để đăng nhập tài khoản Nội bộ.</p>
       </div>
       <details class="set-sec" open>
         <summary>Nguồn dịch</summary>
@@ -451,8 +451,8 @@
       <div id="rowEngine">
         <label class="block text-sm font-medium" for="selEngine">Nguồn dịch</label>
         <select id="selEngine" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2">
-          <option value="mymemory">MyMemory (miễn phí, không cần khóa)</option>
-          <option value="google">Google Cloud Translation (cần API key)</option>
+          <option value="mymemory">MyMemory (dịch cơ bản)</option>
+          <option value="google">Google Cloud Translation (chất lượng cao)</option>
         </select>
       </div>
       <div id="rowFallback" class="mt-3 hidden">
@@ -503,8 +503,8 @@
         <div id="rowTtsMode">
           <label class="mt-2 block text-sm" for="selTtsMode">Đang dùng nguồn giọng đọc</label>
           <select id="selTtsMode" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2">
-            <option value="device">Giọng của thiết bị (miễn phí)</option>
-            <option value="cloud">Google Cloud WaveNet (cần API key)</option>
+            <option value="device">Giọng của thiết bị</option>
+            <option value="cloud">Google WaveNet (tự nhiên hơn)</option>
           </select>
         </div>
         <div id="boxDevVoice">
@@ -548,7 +548,7 @@
       <details class="set-sec">
         <summary>Chế độ họp</summary>
         <div class="set-body">
-        <label class="mt-2 flex items-start gap-2 text-sm"><input id="chkIncr" type="checkbox" class="mt-0.5 h-4 w-4 accent-brand-600" /><span>Dịch chạy theo khi đang nói: bản dịch hiện dần cùng lúc với chữ; khi dứt câu dùng lại bản dịch đã có, không dịch lại cả câu (tốn thêm chi phí dịch, ước tính khoảng 2–4 lần so với chỉ dịch khi dứt câu)</span></label>
+        <label class="mt-2 flex items-start gap-2 text-sm"><input id="chkIncr" type="checkbox" class="mt-0.5 h-4 w-4 accent-brand-600" /><span>Dịch chạy theo khi đang nói: bản dịch hiện dần cùng lúc với chữ; khi dứt câu dùng lại bản dịch đã có, không dịch lại cả câu</span></label>
         <label class="mt-3 block text-sm" for="selCut">Tự chốt câu sau khi im lặng</label>
         <select id="selCut" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2">
           <option value="0">Tắt (chờ trình duyệt báo kết thúc câu)</option>
@@ -570,7 +570,6 @@
       <div class="set-about">
         <h3 class="text-sm font-semibold">Giới thiệu</h3>
         <p class="mt-1 text-xs text-slate-600">Phiên dịch trực tuyến — Sonadezi Long Thành. Dịch Anh – Trung – Việt bằng giọng nói và văn bản.</p>
-        <button id="btnDonate" type="button" class="mt-3 w-full rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Ủng hộ và gói sử dụng</button>
       </div>
       <div class="set-savebar">
         <p id="dirtyNote" class="hidden" role="status">Có thay đổi chưa lưu</p>
@@ -650,17 +649,6 @@
         <button data-close type="button" class="dlg-x" aria-label="Đóng"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div id="adminBody"></div>
-    </div>
-  </div>
-
-  <!-- Ủng hộ / gói sử dụng -->
-  <div id="sheetDonate" data-modal class="fixed inset-0 z-20 hidden items-end bg-black/40 sm:items-center sm:justify-center">
-    <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] sm:rounded-2xl">
-      <div class="mb-2 flex items-center justify-between">
-        <h2 id="donateTitle" class="text-base font-semibold"></h2>
-        <button data-close type="button" class="dlg-x" aria-label="Đóng"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div id="donateBody"></div>
     </div>
   </div>
 

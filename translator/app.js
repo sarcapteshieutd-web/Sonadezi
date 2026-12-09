@@ -48,9 +48,9 @@
     selSrcAcc: $('selSrcAcc'), selTgtVoice: $('selTgtVoice'), accRow: $('accRow'), lblSrc: $('lblSrc'), lblTgt: $('lblTgt'), toast: $('toast'),
     hist: $('history'), histWrap: $('histWrap'), btnClearHist: $('btnClearHist'),
     btnInstall: $('btnInstall'), iosHint: $('iosHint'), iosHintClose: $('iosHintClose'),
-    btnExport: $('btnExport'), btnDonate: $('btnDonate'), sheetExport: $('sheetExport'), sheetDonate: $('sheetDonate'),
+    btnExport: $('btnExport'), sheetExport: $('sheetExport'),
     expInfo: $('expInfo'), expTxt: $('expTxt'), expCsv: $('expCsv'), expShare: $('expShare'), expAi: $('expAi'),
-    donateBody: $('donateBody'), donateTitle: $('donateTitle'),
+
     btnMeeting: $('btnMeeting'), btnModeChat: $('btnModeChat'), modeDesc: $('modeDesc'), btnMeetingStop: $('btnMeetingStop'), meetingBar: $('meetingBar'), meetingTime: $('meetingTime'),
     chkMeetingSpeak: $('chkMeetingSpeak'), chkConf: $('chkConf'), meetingSpeaking: $('meetingSpeaking'),
     chkAutoTurn: $('chkAutoTurn'), chkViMain: $('chkViMain'), lvlWarn: $('lvlWarn'), meetingLang: $('meetingLang'),
@@ -539,7 +539,7 @@
   }
 
   // ----- Hạn mức dịch miễn phí MyMemory trong ngày: đếm ước tính trên thiết bị này (MyMemory tính theo địa chỉ mạng, nên con số thật có thể cao hơn) -----
-  const MM_OVER_MSG = 'Đã hết hạn mức dịch miễn phí hôm nay. Khai báo email trong Cài đặt để nâng hạn mức, hoặc dùng tài khoản Nội bộ.';
+  const MM_OVER_MSG = 'Đã hết hạn mức dịch của bản Dùng thử hôm nay. Khai báo email trong Cài đặt để nâng hạn mức, hoặc đăng nhập tài khoản Nội bộ.';
   const mmLimit = () => (state.email ? 50000 : 5000);
   const mmToday = () => new Date().toLocaleDateString('en-CA');
   function mmUsed() { try { const o = JSON.parse(store.get('mmDay', '{}')); return o.d === mmToday() ? (o.n || 0) : 0; } catch (_) { return 0; } }
@@ -550,10 +550,10 @@
     const usingMm = !(isVip() && state.engine === 'google' && state.gkey);
     box.classList.toggle('hidden', !usingMm || lv === 'ok');
     box.classList.toggle('text-red-600', lv === 'over'); box.classList.toggle('text-amber-600', lv === 'warn');
-    box.textContent = lv === 'over' ? `Dịch miễn phí hôm nay: đã hết khoảng ${fmtN(lim)} ký tự (ước tính)` : `Dịch miễn phí hôm nay: khoảng ${fmtN(used)} / ${fmtN(lim)} ký tự (ước tính)`;
+    box.textContent = lv === 'over' ? `Dịch hôm nay (bản Dùng thử): đã hết khoảng ${fmtN(lim)} ký tự (ước tính)` : `Dịch hôm nay (bản Dùng thử): khoảng ${fmtN(used)} / ${fmtN(lim)} ký tự (ước tính)`;
     if (usingMm && lv !== 'ok' && mmWarned !== mmToday() + lv) {
       mmWarned = mmToday() + lv;
-      toast(lv === 'over' ? MM_OVER_MSG : 'Sắp hết hạn mức dịch miễn phí hôm nay' + (state.email ? '' : '. Khai báo email trong Cài đặt để nâng hạn mức.'));
+      toast(lv === 'over' ? MM_OVER_MSG : 'Sắp hết hạn mức dịch của bản Dùng thử hôm nay' + (state.email ? '' : '. Khai báo email trong Cài đặt để nâng hạn mức.'));
     }
   }
   function mmAdd(n) { store.set('mmDay', JSON.stringify({ d: mmToday(), n: mmUsed() + n })); renderMmUsage(); }
@@ -894,7 +894,7 @@
     const now = Date.now();
     if (now - cloudWarnAt > 30000) {
       cloudWarnAt = now;
-      toast(e && e.limit ? e.message + (fallbackOn() ? ', đang đọc bằng giọng của thiết bị (miễn phí)' : ', tạm dừng đọc bằng Google')
+      toast(e && e.limit ? e.message + (fallbackOn() ? ', đang đọc bằng giọng của thiết bị' : ', tạm dừng đọc bằng Google')
         : 'Giọng Google Cloud lỗi (' + (e && e.message ? e.message : 'không rõ') + '), dùng giọng thiết bị');
     }
   }
@@ -1522,6 +1522,7 @@
       if (sttLastLang) txt += ` · Vừa nhận: ${LANGS[sttLastLang].name}`;
       warn = lim > 0 && used >= lim * 0.8;
     } else if (state.bilingual && state.meeting) { txt = bilingualBlock(); warn = !!txt; }
+    else if (state.meeting && el.chkBilingual.disabled) txt = 'Song ngữ chưa dùng được: ' + bilingualBlock(); // điện thoại không có chú thích khi rê chuột: ghi rõ lý do ngay dưới ô chọn
     el.chkAutoTurn.disabled = state.conf || state.cloudActive; // nhận dạng đám mây tự nhận ngôn ngữ nên không cần tự đổi lượt
     el.sttLevel.classList.toggle('hidden', !state.cloudActive);
     renderTalkStatus();
@@ -2295,7 +2296,7 @@
   }
   function openModal(m) { m.classList.remove('hidden'); m.classList.add('flex'); }
   function closeModal(m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-  [el.sheetExport, el.sheetDonate, el.sheetRoom].forEach(m => { m.onclick = e => { if (e.target === m) closeModal(m); }; });
+  [el.sheetExport, el.sheetRoom].forEach(m => { m.onclick = e => { if (e.target === m) closeModal(m); }; });
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => closeModal(b.closest('[data-modal]')); });
 
   el.btnExport.onclick = () => {
@@ -2330,70 +2331,9 @@
     catch (_) { download(new File(['﻿' + text], `Loi-nhac-tom-tat-${fileStamp()}.txt`, { type: 'text/plain;charset=utf-8' })); toast('Không sao chép được, đã tải tệp lời nhắc. Hãy mở tệp, dán nội dung vào Claude'); }
   };
 
-  // ---------- Ủng hộ / gói sử dụng ----------
+  // ---------- Tiện ích dựng phần tử ----------
   const CFG = window.APP_CONFIG || {};
-  const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch (_) { return null; } };
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
-  function linkBtn(label, url, primary) {
-    const a = node('a', 'block rounded-xl py-2.5 text-center font-medium ' +
-      (primary ? 'bg-brand-600 text-white' : 'border border-brand-600 text-brand-600'), label);
-    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    return a;
-  }
-  function renderDonate() {
-    const d = CFG.donate || {};
-    const box = el.donateBody;
-    box.innerHTML = '';
-    el.donateTitle.textContent = d.title || 'Ủng hộ nhà phát hành';
-    let has = false;
-    if (d.message) box.appendChild(node('p', 'text-sm text-slate-600', d.message));
-
-    const plans = (CFG.plans || []).filter(p => p && p.name);
-    if (plans.length) {
-      has = true;
-      box.appendChild(node('h3', 'mt-4 text-sm font-semibold', 'Gói sử dụng'));
-      plans.forEach(p => {
-        const c = node('div', 'mt-2 rounded-xl border border-slate-200 p-3');
-        c.appendChild(node('div', 'font-semibold text-brand-700', p.name));
-        if (p.price) c.appendChild(node('div', 'text-sm font-medium', p.price));
-        if (p.description) c.appendChild(node('div', 'text-sm text-slate-500', p.description));
-        const u = p.url && safeUrl(p.url);
-        if (u) { const b = linkBtn('Chọn gói này', u, true); b.classList.add('mt-2'); c.appendChild(b); }
-        box.appendChild(c);
-      });
-    }
-    if (d.qrImage) {
-      has = true;
-      box.appendChild(node('h3', 'mt-4 text-sm font-semibold', 'Quét mã QR để chuyển khoản'));
-      const img = node('img', 'mx-auto mt-2 max-h-64 w-auto rounded-xl border border-slate-200');
-      img.src = d.qrImage; img.alt = 'Mã QR ủng hộ';
-      box.appendChild(img);
-    }
-    const b = d.bank || {};
-    if (b.accountNumber || b.accountName || b.bankName) {
-      has = true;
-      const c = node('div', 'mt-3 rounded-xl bg-slate-50 p-3 text-sm');
-      [['Ngân hàng', b.bankName], ['Số tài khoản', b.accountNumber], ['Chủ tài khoản', b.accountName], ['Nội dung', b.note]]
-        .filter(r => r[1]).forEach(r => { const row = node('div', 'flex justify-between gap-3'); row.append(node('span', 'shrink-0 whitespace-nowrap text-slate-500', r[0]), node('span', 'font-medium text-right', r[1])); c.appendChild(row); });
-      if (b.accountNumber) {
-      const cp = node('button', 'mt-2 w-full rounded-lg border border-brand-600 py-1.5 font-medium text-brand-600', 'Sao chép số tài khoản');
-      cp.onclick = async () => { try { await navigator.clipboard.writeText(b.accountNumber); toast('Đã sao chép số tài khoản'); } catch (_) { toast('Không thể sao chép'); } };
-      c.appendChild(cp);
-      }
-      box.appendChild(c);
-    }
-    (d.links || []).forEach(l => {
-      const u = l && l.url && safeUrl(l.url);
-      if (u) { has = true; const a = linkBtn(l.label || 'Ủng hộ', u, true); a.classList.add('mt-3'); box.appendChild(a); }
-    });
-    if (!has) box.appendChild(node('p', 'mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500', 'Tính năng ủng hộ và gói sử dụng đang được cập nhật. Vui lòng quay lại sau.'));
-  }
-  el.btnDonate.onclick = () => { renderDonate(); openModal(el.sheetDonate); };
-  { // bản nội bộ: không khai báo ủng hộ hay gói sử dụng thì ẩn nút
-    const d = CFG.donate || {}, bk = d.bank || {};
-    const any = (CFG.plans || []).some(x => x && x.name) || d.qrImage || bk.accountNumber || bk.accountName || bk.bankName || (d.links || []).length;
-    el.btnDonate.classList.toggle('hidden', !any);
-  }
 
   // ---------- Phòng họp xem chung (Firebase) + mã QR ----------
   const FB = (window.APP_CONFIG && window.APP_CONFIG.firebase) || {};
@@ -2892,7 +2832,7 @@
   const fmtDay = ms => new Date(ms).toLocaleDateString('vi-VN');
   const daysLeft = ms => Math.max(0, Math.ceil((ms - Date.now()) / 86400000));
   const setHint = v => store.set('acct', v);
-  const planName = () => { const p = (CFG.plans || []).find(x => x && x.name); return p ? p.name : 'Nội bộ'; };
+  const planName = () => 'Nội bộ'; // bản nội bộ: không có gói trả phí
   const noViewerGate = () => !!viewerRoomId; // người xem qua QR không cần chọn tài khoản
 
   function fbErr(e) {
@@ -2918,11 +2858,12 @@
   // VIP thường chỉ thấy số ký tự đã dùng so với mức quản trị viên đặt (không có đơn giá, hạn mức miễn phí hay ước tính phí)
   function renderVipUse() {
     const box = el.vipUse;
-    const show = isVip() && !isAdminAcct();
+    // Bản nội bộ không tính phí: chỉ hiện khi quản trị viên đặt giới hạn cho tài khoản (không giới hạn thì không cần theo dõi)
+    const rows = [['Dịch bằng Google', 'tr'], ['Đọc bằng giọng WaveNet', 'tts']].filter(([, k]) => state.userLimit[k] > 0);
+    const show = isVip() && !isAdminAcct() && rows.length > 0;
     box.classList.toggle('hidden', !show);
     box.textContent = '';
     if (!show) return;
-    const rows = [['Dịch bằng Google', 'tr'], ['Đọc bằng giọng WaveNet', 'tts']];
     const tbl = node('table', 'w-full overflow-hidden rounded-lg border border-slate-200 text-xs');
     const head = node('tr', 'border-b border-slate-200 bg-slate-50 font-medium text-slate-700');
     head.appendChild(node('td', 'px-2 py-1', 'Mức dùng tháng này'));
@@ -2958,7 +2899,7 @@
     el.selEngine.querySelector('option[value="google"]').disabled = !vip;
     el.selTtsMode.querySelector('option[value="cloud"]').disabled = !vip;
     el.rowTtsMode.classList.toggle('hidden', !vip); // tài khoản thường chỉ có giọng thiết bị nên không cần chọn nguồn
-    el.acctName.textContent = vip ? (info && info.admin ? 'Quản trị viên' : 'Nội bộ') + (info && info.email ? ' (' + info.email + ')' : '') : (state.acct === 'free' ? 'Miễn phí' : 'Chưa chọn');
+    el.acctName.textContent = vip ? (info && info.admin ? 'Quản trị viên' : 'Nội bộ') + (info && info.email ? ' (' + info.email + ')' : '') : (state.acct === 'free' ? 'Dùng thử' : 'Chưa chọn');
     // Thời gian dùng VIP trong tháng và mức dùng của riêng tài khoản này
     let meta = '', warn = false;
     if (vip && info) {
@@ -3024,7 +2965,7 @@
     if (!isAdminAcct()) state.ttsKey = '';
     renderGUsage(); applyAcct();
     if (limitBlocked && !isAdminAcct() && !blockedNow()) { limitBlocked = false; toast('Đã được cấp thêm giới hạn ký tự, đang dùng lại Google'); }
-    if (!state.gkey && !sharedWarned) { sharedWarned = true; toast('Chưa có khóa Google dùng chung. Vào Cài đặt để nhập API key, hoặc liên hệ quản trị viên'); }
+    if (!state.gkey && !sharedWarned) { sharedWarned = true; toast(isAdminAcct() ? 'Chưa có khóa Google dùng chung. Vào Cài đặt để nhập API key' : 'Quản trị viên chưa cấp khóa dịch chất lượng cao, tạm dịch bằng bản cơ bản. Vui lòng báo quản trị viên'); }
   }
   function watchGoogleCfg(kit) {
     if (cfgUnsub) return;
@@ -3080,12 +3021,12 @@
       watchGoogleCfg(kit);
       if (!admin && daysLeft(info.expiresAtMs) <= 3 && store.get('expWarn', '') !== todayKey()) { store.set('expWarn', todayKey()); toast(`Tài khoản Nội bộ còn ${daysLeft(info.expiresAtMs)} ngày, vui lòng gia hạn`); }
     } else {
-      if (isVip()) becomeFree(info.status === 'blocked' ? 'Tài khoản Nội bộ đã bị khóa, đang dùng bản Miễn phí' : 'Tài khoản Nội bộ đã hết hạn, đang dùng bản Miễn phí. Vui lòng gia hạn', true);
+      if (isVip()) becomeFree(info.status === 'blocked' ? 'Tài khoản Nội bộ đã bị khóa, đang dùng bản Dùng thử' : 'Tài khoản Nội bộ đã hết hạn, đang dùng bản Dùng thử. Vui lòng liên hệ quản trị viên để gia hạn', true);
       applyAcct();
       if (!el.gate.hidden) renderGateStatus(info);
       else if (!lapsedToast) { // mở lại ứng dụng khi VIP đã hết hạn / chưa được duyệt: báo lý do đang dùng bản Miễn phí
         lapsedToast = true;
-        toast(info.status === 'blocked' ? 'Tài khoản Nội bộ đang bị khóa, đang dùng bản Miễn phí' : info.status === 'active' ? 'Tài khoản Nội bộ đã hết hạn, đang dùng bản Miễn phí. Vui lòng gia hạn' : 'Tài khoản Nội bộ đang chờ quản trị viên cấp quyền, tạm dùng bản Miễn phí');
+        toast(info.status === 'blocked' ? 'Tài khoản Nội bộ đang bị khóa, đang dùng bản Dùng thử' : info.status === 'active' ? 'Tài khoản Nội bộ đã hết hạn, đang dùng bản Dùng thử. Vui lòng liên hệ quản trị viên để gia hạn' : 'Tài khoản Nội bộ đang chờ quản trị viên cấp quyền, tạm dùng bản Dùng thử');
       }
     }
   }
@@ -3124,8 +3065,6 @@
     el.gsPay.textContent = '';
     el.gsPay.hidden = blocked;
     if (!blocked) {
-      const plan = (CFG.plans || []).find(x => x && x.name);
-      const d = CFG.donate || {}, b = d.bank || {};
       const line = (label, val, code, copy) => {
         if (!val) return;
         const p = node('div', 'gs-row');
@@ -3138,20 +3077,16 @@
         }
         el.gsPay.appendChild(p);
       };
-      const pay = !!(plan || b.accountNumber || d.qrImage);
-      el.gsPay.appendChild(node('b', '', pay ? 'Thanh toán' : 'Thông tin gửi quản trị viên để được duyệt'));
-      if (plan) line('Gói', plan.name + (plan.price ? ' · ' + plan.price : ''));
-      line('Ngân hàng', b.bankName); line('Số tài khoản', b.accountNumber, false, true); line('Chủ tài khoản', b.accountName);
-      line(pay ? 'Nội dung chuyển khoản' : 'Email', info.email, true, true);
+      el.gsPay.appendChild(node('b', '', 'Thông tin gửi quản trị viên để được duyệt'));
+      line('Email', info.email, true, true);
       line('Mã tài khoản', info.uid, true, true);
-      if (d.qrImage) { const img = node('img'); img.src = d.qrImage; img.alt = 'Mã QR chuyển khoản'; el.gsPay.appendChild(img); }
     }
   }
 
-  el.gateFree.onclick = () => becomeFree('Đang dùng tài khoản Miễn phí');
+  el.gateFree.onclick = () => becomeFree('Đang dùng bản Dùng thử');
   el.gateToReg.onclick = () => showView('reg');
   el.regToLogin.onclick = () => showView('login');
-  el.gsFree.onclick = () => becomeFree('Đang dùng tài khoản Miễn phí (tạm thời)');
+  el.gsFree.onclick = () => becomeFree('Đang dùng bản Dùng thử trong lúc chờ duyệt');
   el.gsLogout.onclick = async () => {
     try { const kit = await getKit(false); await kit.acct.signOut(); } catch (_) {}
     if (profUnsub) { profUnsub(); profUnsub = null; }
@@ -3514,10 +3449,7 @@
     if (scroller) scroller.scrollTop = keepScroll;
   }
 
-  {
-    const plan = (CFG.plans || []).find(p => p && p.name);
-    el.gatePlan.textContent = plan ? `Gói: ${plan.name}${plan.price ? ' · ' + plan.price : ''}. Đăng ký tài khoản, thanh toán và chờ quản trị viên cấp quyền.` : 'Dành cho nhân viên Sonadezi Long Thành. Đăng ký tài khoản rồi chờ quản trị viên duyệt.';
-  }
+  el.gatePlan.textContent = 'Dành cho nhân viên Sonadezi Long Thành. Đăng ký tài khoản rồi chờ quản trị viên duyệt.';
   applyAcct();
   if (store.get('acct', '') === 'vip' && !noViewerGate()) watchAccount().catch(() => {}); // khôi phục phiên VIP và theo dõi hồ sơ
   if (!state.acct && !noViewerGate()) openGate('login');
