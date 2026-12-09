@@ -102,7 +102,13 @@ function parseMicLog(text) {
     restarts: count(/phiên nghe kết thúc, tự mở lại/),
     errors: count(/lỗi nghe:/),
     lowConfDrops: count(/bỏ câu độ tin cậy thấp/),
-    lowLevel: count(/mức âm micro thấp/)
+    lowLevel: count(/mức âm micro thấp/),
+    // Có từ PR #56: "micro đã bật (hở N ms)" và "chốt dự phòng"
+    fallbackCommits: count(/chốt dự phòng/),
+    avgGapMs: (() => {
+      const gaps = lines.map(l => /micro đã bật \(hở (\d+) ?ms\)/.exec(l)).filter(Boolean).map(m => +m[1]);
+      return gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+    })()
   };
 }
 
@@ -130,11 +136,11 @@ function buildReport(rows, when) {
   const out = ['# Báo cáo đo bắt chữ', '', 'Thời điểm chấm: ' + when, '',
     'Chú thích: WER/CER = tỷ lệ lỗi (thấp là tốt); Rơi chữ = phần trăm chữ chuẩn không xuất hiện; ' +
     'Độ vụn = số tin app tạo ra / số câu chuẩn (gần 1 là tốt); Tên riêng = nhận đúng / có trong văn bản.', '',
-    '| Tình huống | Văn bản | Chỉ số | Lỗi % | Rơi chữ % | Độ vụn | Tên riêng | Tự mở lại | Lỗi nghe |',
-    '|---|---|---|---|---|---|---|---|---|'];
+    '| Tình huống | Văn bản | Chỉ số | Lỗi % | Rơi chữ % | Độ vụn | Tên riêng | Tự mở lại | Hở TB (ms) | Lỗi nghe |',
+    '|---|---|---|---|---|---|---|---|---|---|'];
   for (const r of rows) {
     out.push(`| ${r.scenario} | ${r.code} | ${r.unit} | ${r.rate} | ${r.dropRate} | ${r.fragmentation} | ` +
-      `${r.names.expected ? r.names.correct + '/' + r.names.expected : '–'} | ${r.log ? r.log.restarts : '–'} | ${r.log ? r.log.errors : '–'} |`);
+      `${r.names.expected ? r.names.correct + '/' + r.names.expected : '–'} | ${r.log ? r.log.restarts : '–'} | ${r.log && r.log.avgGapMs != null ? r.log.avgGapMs : '–'} | ${r.log ? r.log.errors : '–'} |`);
   }
   const missed = rows.filter(r => r.names.missed.length);
   if (missed.length) {

@@ -57,7 +57,7 @@ test('properNames: không khớp giữa từ ("Long Phước 1" không khớp "L
 
 test('parseMicLog: đếm tự mở lại, lỗi, câu bị bỏ', () => {
   const log = '10:00:01.000 phiên nghe kết thúc, tự mở lại\n10:00:02.000 lỗi nghe: network\n10:00:03.000 phiên nghe kết thúc, tự mở lại\n10:00:04.000 bỏ câu độ tin cậy thấp: à';
-  assert.deepStrictEqual(D.parseMicLog(log), { restarts: 2, errors: 1, lowConfDrops: 1, lowLevel: 0 });
+  assert.deepStrictEqual(D.parseMicLog(log), { restarts: 2, errors: 1, lowConfDrops: 1, lowLevel: 0, fallbackCommits: 0, avgGapMs: null });
 });
 
 test('scoreSample: độ vụn = số tin / số câu chuẩn', () => {
@@ -69,4 +69,10 @@ test('buildReport: có tiêu đề bảng và mục tên riêng bị sai', () =>
   const row = { scenario: 'S1', ...D.scoreSample({ code: 'TEN', refText: 'Sonadezi', appExport: 'Gốc : so na', names: ['Sonadezi'] }) };
   const md = D.buildReport([row], 't');
   assert.match(md, /\| S1 \| TEN \| WER \|/); assert.match(md, /S1\/TEN: sonadezi/);
+});
+
+test('parseMicLog: khoảng hở trung bình và chốt dự phòng (nhật ký từ PR #56)', () => {
+  const log = '10:00:01.000 micro đã bật (hở 120 ms)\n10:00:05.000 micro đã bật (hở 80 ms)\n10:00:06.000 chốt dự phòng: abc';
+  const r = D.parseMicLog(log);
+  assert.strictEqual(r.avgGapMs, 100); assert.strictEqual(r.fallbackCommits, 1);
 });
