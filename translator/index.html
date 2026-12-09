@@ -151,12 +151,12 @@
       <p class="gt-sub">Phiên dịch trực tuyến Sonadezi Long Thành</p>
       <button type="button" id="gateFree" class="gt-card">
         <b>Dùng thử, không cần đăng nhập</b>
-        <span class="gt-line">Dịch cơ bản (MyMemory) · Giọng đọc của thiết bị</span>
+        <span class="gt-line">Dịch cơ bản · Giọng đọc của thiết bị</span>
         <span class="gt-small">Không lưu và không xuất được đoạn chat · Không có chế độ hội nghị</span>
       </button>
       <div class="gt-card vip">
         <b>Tài khoản Nội bộ</b>
-        <span class="gt-line">Google Cloud Translation · Giọng Google WaveNet</span>
+        <span class="gt-line">Dịch chất lượng cao · Giọng đọc tự nhiên</span>
         <span class="gt-small">Lưu và xuất được đoạn chat · Có chế độ hội nghị · Dùng theo tháng, quản trị viên duyệt và gia hạn</span>
         <p id="gatePlan" class="gt-plan"></p>
         <form id="gateForm" autocomplete="on">
@@ -266,6 +266,12 @@
         </button>
         <select id="selTgt" aria-label="Ngôn ngữ đích" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-3 text-center text-[0.9375rem] font-semibold text-brand-700"></select>
       </div>
+      <div id="quickLangs" role="group" aria-label="Chọn nhanh ngoại ngữ (cặp với tiếng Việt)">
+        <button type="button" class="ql" data-qlang="en" aria-pressed="false"><span class="ql-c">EN</span>Anh</button>
+        <button type="button" class="ql" data-qlang="zh" aria-pressed="false"><span class="ql-c">中</span>Trung</button>
+        <button type="button" class="ql" data-qlang="ja" aria-pressed="false"><span class="ql-c">日</span>Nhật</button>
+        <button type="button" class="ql" data-qlang="ko" aria-pressed="false"><span class="ql-c">한</span>Hàn</button>
+      </div>
       <p id="gUsage" class="mt-1.5 hidden text-center text-[0.6875rem] text-slate-500" aria-live="polite"></p>
       <p id="mmUsage" class="mt-1.5 hidden text-center text-[0.6875rem] text-amber-600" aria-live="polite"></p>
     </section>
@@ -363,12 +369,13 @@
         <div id="dualHeadR" class="truncate"></div>
       </div>
       <div id="emptyHint" class="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-slate-600">
-        <img src="icons/logo-full.png" alt="Sonadezi Long Thành" class="h-24 w-auto opacity-80 mix-blend-multiply" width="85" height="100" />
-        <p>Bấm micro hoặc gõ văn bản để bắt đầu.<br />Bấm ⇄ để đổi người nói.</p>
-        <ul id="emptyTips" class="mt-1 space-y-1 text-left text-xs text-slate-600">
-          <li>• Họp: tự nghe liên tục, bản dịch hiện ngay.</li>
-          <li>• Biểu tượng QR: mời người khác cùng xem bản dịch.</li>
-        </ul>
+        <img src="icons/logo-full.png" alt="Sonadezi Long Thành" class="h-24 w-auto mix-blend-multiply" width="85" height="100" />
+        <p>Bấm nút micro bên dưới hoặc gõ văn bản để bắt đầu.</p>
+        <ol id="emptyTips" class="empty-steps">
+          <li><b>1</b><span>Chọn ngoại ngữ: chạm Anh, Trung, Nhật hoặc Hàn.</span></li>
+          <li><b>2</b><span>Chọn chế độ: Hội thoại, Họp hoặc Biên bản.</span></li>
+          <li><b>3</b><span>Bấm micro để nói. Bấm ⇄ để đổi người nói.</span></li>
+        </ol>
       </div>
       <div id="history" class="space-y-3"></div>
       <div id="liveDual" class="mt-3 hidden grid-cols-2 gap-3 lg:gap-5">
@@ -447,7 +454,7 @@
           <button id="btnCopyUid" type="button" class="shrink-0 rounded border border-slate-300 px-1.5 py-0.5">Sao chép</button>
         </div>
         <button id="btnAdmin" type="button" class="mt-2 hidden w-full rounded-lg border border-brand-600 py-1.5 text-sm font-medium text-brand-600">Quản trị tài khoản và hạn mức</button>
-        <p id="freeNote" class="mt-1 hidden text-xs text-slate-500">Bản Dùng thử dịch bằng MyMemory và đọc bằng giọng của thiết bị, không lưu/xuất đoạn chat, không có chế độ hội nghị. Chọn "Đổi tài khoản" để đăng nhập tài khoản Nội bộ.</p>
+        <p id="freeNote" class="mt-1 hidden text-xs text-slate-500">Bản Dùng thử dịch cơ bản và đọc bằng giọng của thiết bị, không lưu/xuất đoạn chat, không có chế độ hội nghị. Chọn "Đổi tài khoản" để đăng nhập tài khoản Nội bộ.</p>
       </div>
       <details class="set-sec" open>
         <summary>Nguồn dịch</summary>
@@ -465,7 +472,7 @@
       <div id="boxMM" class="mt-3">
         <label class="block text-sm font-medium" for="inEmail">Email (không bắt buộc)</label>
         <input id="inEmail" type="email" placeholder="ten@congty.com" class="mt-1 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2" />
-        <p class="mt-1 text-xs text-slate-500">Khai báo email giúp nâng hạn mức MyMemory từ 5.000 lên khoảng 50.000 ký tự/ngày.</p>
+        <p class="mt-1 text-xs text-slate-500">Khai báo email giúp dịch được nhiều nội dung hơn mỗi ngày ở bản Dùng thử.</p>
       </div>
       <div id="boxGG" class="mt-3 hidden">
         <div id="rowGKey">
@@ -596,7 +603,8 @@
         <button data-close type="button" class="dlg-x" aria-label="Đóng"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <p id="expInfo" class="mb-3 text-sm text-slate-500"></p>
-      <button id="expTxt" class="w-full rounded-xl bg-brand-600 py-2.5 font-medium text-white">Tải tệp văn bản (.txt)</button>
+      <button id="expPdf" class="w-full rounded-xl bg-brand-600 py-2.5 font-medium text-white">In hoặc lưu PDF (có logo, song ngữ)</button>
+      <button id="expTxt" class="mt-2 w-full rounded-xl border border-brand-600 py-2.5 font-medium text-brand-600">Tải tệp văn bản (.txt)</button>
       <button id="expCsv" class="mt-2 w-full rounded-xl border border-brand-600 py-2.5 font-medium text-brand-600">Tải tệp Excel (.csv)</button>
       <button id="expShare" class="mt-2 hidden w-full rounded-xl border border-slate-300 py-2.5 font-medium text-slate-700">Chia sẻ…</button>
       <button id="expAi" class="mt-4 w-full rounded-xl border border-brand-600 bg-brand-50 py-2.5 font-medium text-brand-600">Sao chép lời nhắc tóm tắt bằng Claude</button>
@@ -675,6 +683,10 @@
 
   <!-- Màn hình chiếu phụ đề -->
   <div id="capStage" hidden role="region" aria-label="Màn hình chiếu phụ đề">
+    <div id="capHead">
+      <div class="cap-brand"><img src="icons/logo-mark.png" alt="Sonadezi Long Thành" width="44" height="32" /><span><b>Sonadezi Long Thành</b><small>Phiên dịch trực tuyến · Live interpretation</small></span></div>
+      <span id="capPair" class="cap-pair"></span>
+    </div>
     <div id="capTools">
       <button id="btnCapMinus" type="button" aria-label="Giảm cỡ chữ phụ đề">A−</button>
       <button id="btnCapPlus" type="button" aria-label="Tăng cỡ chữ phụ đề">A+</button>

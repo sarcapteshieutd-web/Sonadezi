@@ -351,3 +351,85 @@ body.dlg-open #toast { top: calc(12px + env(safe-area-inset-top)); }
 .preset-btn[aria-pressed="true"]{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .preset-btn:focus-visible{outline:2px solid #0d4792;outline-offset:2px}
 body.minutes #presetRow{display:none}
+
+/* ===== Bước 14: hệ nhận diện Sonadezi Long Thành (màu, bo góc, đổ bóng thống nhất) =====
+   Màu chính #0d4792 (xanh Sonadezi), đậm #072a58, nền nhạt #eef4fc. Bo góc: 10 / 14 / 20 px. Lưới khoảng cách 4 px. */
+:root {
+  --brand: #0d4792; --brand-d: #072a58; --brand-50: #eef4fc; --brand-100: #dbe7f8; --brand-300: #8fb0e3;
+  --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f3f6fb;
+  --r-s: 10px; --r-m: 14px; --r-l: 20px;
+  --sh-1: 0 1px 2px rgba(7,42,88,.06), 0 1px 3px rgba(7,42,88,.08);
+  --sh-2: 0 6px 20px rgba(7,42,88,.12);
+}
+body { background: var(--bg); color: var(--ink); }
+
+/* Chọn nhanh ngoại ngữ một chạm */
+#quickLangs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+#quickLangs .ql { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; border: 1px solid var(--line);
+  border-radius: var(--r-s); background: #fff; color: var(--muted); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+#quickLangs .ql:hover { border-color: var(--brand-300); color: var(--brand); }
+#quickLangs .ql .ql-c { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 6px; background: var(--brand-50); color: var(--brand); font-size: .6875rem; font-weight: 700; }
+#quickLangs .ql[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(13,71,146,.3); }
+#quickLangs .ql[aria-pressed="true"] .ql-c { background: rgba(255,255,255,.18); color: #fff; }
+.viewer #quickLangs, .minutes #quickLangs { display: none; }
+#selSrc, #selTgt { text-overflow: ellipsis; }
+@media (max-width: 420px) { #selSrc, #selTgt { font-size: .875rem; padding-left: 4px; padding-right: 4px; } }
+
+/* Thanh công cụ khung chat: gom thành một khối gọn thay vì nhiều nút rời */
+#chatBar { gap: 2px; padding: 3px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--sh-1); align-self: flex-end; }
+#chatBar button { box-shadow: none !important; --tw-ring-shadow: 0 0 #0000; background: transparent; border-radius: var(--r-s); color: var(--muted); }
+#chatBar button:hover { background: var(--brand-50); color: var(--brand); }
+#chatBar button.bg-brand-600, #chatBar button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+@media (max-width: 767px) { #chatBar #viewMenu button { background: transparent; } }
+
+/* Bộ chọn chế độ */
+.mode-grp { background: #e6ecf5; border-radius: var(--r-m); }
+#modeBar .mode-seg { border-radius: var(--r-s); }
+#modeBar .mode-seg[aria-pressed="true"] { color: var(--brand-d); box-shadow: var(--sh-1); }
+
+/* Trạng thái rỗng: ba bước bắt đầu */
+#emptyHint img { height: 5.5rem; }
+#emptyHint > p { margin: .25rem 0 0; font-size: .9375rem; font-weight: 600; color: var(--brand-d); }
+.empty-steps { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: 8px; width: min(100%, 24rem); text-align: left; }
+.empty-steps li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); font-size: .8125rem; color: var(--muted); }
+.empty-steps b { flex: none; width: 26px; height: 26px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-50); color: var(--brand); font-size: .8125rem; }
+@media (max-height: 700px) { #emptyHint img { height: 3.5rem; } .empty-steps li { padding: 7px 10px; } }
+
+/* Kịch bản họp và tùy chọn họp: theo màu thương hiệu thay cho màu đỏ cũ */
+.preset-btn { border-color: var(--brand-300); color: var(--brand-d); min-height: 32px; border-radius: var(--r-s); }
+.preset-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+#mbOpts input[type=checkbox] { accent-color: var(--brand); }
+#mbOpts select { border-color: var(--brand-300) !important; }
+
+/* Nút chính trong cửa sổ phụ */
+#sheetExport .bg-brand-600, #sheet .bg-brand-600 { background: var(--brand); }
+#sheetExport button:not(.dlg-x):not(.bg-brand-600):hover { background: var(--brand-50); }
+
+/* ===== Màn hình chiếu phụ đề mang thương hiệu: nền xanh đen, logo góc trái, câu cũ mờ dần ===== */
+#capStage { background: radial-gradient(120% 80% at 50% 110%, #0b2c5a 0%, #04142b 55%, #020a16 100%); }
+#capStage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #0d4792, #4f8ad8, #0d4792); }
+#capHead { display: flex; align-items: center; gap: 16px; flex: none; padding-right: 15rem; min-height: 44px; }
+#capHead .cap-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#capHead img { height: 32px; width: auto; background: #fff; border-radius: 8px; padding: 4px 6px; box-sizing: content-box; }
+#capHead .cap-brand span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+#capHead .cap-brand b { font-size: .8125rem; letter-spacing: .1em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+#capHead .cap-brand small { font-size: .75rem; color: #8fb0e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#capHead .cap-pair { padding: 4px 12px; border: 1px solid rgba(143,176,227,.4); border-radius: 9999px; color: #dbe7f8; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+#capTools { position: absolute; top: max(env(safe-area-inset-top), 12px); right: 5vw; }
+#capBody .cap-line { color: rgba(255,255,255,.55); transition: color .3s; }
+#capBody .cap-line:last-child { color: #fff; }
+#capLive { color: #8fb0e3; }
+#capLive .cap-label, #capBody .cap-label { color: #4f8ad8; font-weight: 700; }
+#capHint { color: #64748b; }
+@media (max-width: 639px) { #capHead { padding-right: 0; margin-top: 52px; } #capHead .cap-brand small, #capHead .cap-pair { display: none; } }
+/* Laptop: chế độ co lại để thanh công cụ nằm cùng hàng với chọn ngôn ngữ, nhường chiều cao cho khung chat */
+@media (min-width: 768px) { #modeBar { flex: 1 1 16rem; max-width: 26rem; } }
+
+/* ===== Bước 14b: sửa theo báo cáo rà soát giao diện ===== */
+/* Tiêu đề nhận tiêu điểm khi mở cửa sổ (cho trình đọc màn hình) nhưng không hiện viền đen */
+[tabindex="-1"]:focus { outline: none; }
+/* Đang họp hoặc ghi biên bản: không hiện hướng dẫn bắt đầu của màn trống */
+#app:has(#meetingBar:not(.hidden)) .empty-steps, .viewer .empty-steps { display: none; }
+/* Thông báo nổi: hiện phía trên dải nhập, không che ô chọn ngôn ngữ */
+body:not(.dlg-open) #toast { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { body:not(.dlg-open) #toast { bottom: calc(118px + env(safe-area-inset-bottom)); } }
