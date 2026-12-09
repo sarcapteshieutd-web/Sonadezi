@@ -184,9 +184,7 @@
     el.meetingLang.textContent = state.cloudActive ? `Tự nhận (${LANGS[state.cloudForeign].name} / ${LANGS.vi.name})` : LANGS[state.src].name;
     store.set('src', state.src);
     store.set('tgt', state.tgt);
-    // Nút chọn nhanh ngoại ngữ: sáng nút của ngoại ngữ đang ghép với tiếng Việt; nhãn cặp ngôn ngữ trên màn hình chiếu
-    const foreign = state.src === 'vi' ? state.tgt : state.tgt === 'vi' ? state.src : '';
-    document.querySelectorAll('#quickLangs [data-qlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qlang === foreign)));
+    // Nhãn cặp ngôn ngữ trên màn hình chiếu
     const capPair = $('capPair'); if (capPair) capPair.textContent = LANGS[state.src].name + ' ⇄ ' + LANGS[state.tgt].name;
     syncDual();
     syncAccentUI();
@@ -2027,7 +2025,7 @@
   btnView.onclick = () => setViewMenu(!viewMenu.classList.contains('open'));
   document.addEventListener('click', e => {
     if (!viewMenu.classList.contains('open') || btnView.contains(e.target)) return;
-    if (!viewMenu.contains(e.target) || e.target.closest('#btnFind')) setViewMenu(false); // bấm ra ngoài hoặc mở Tìm thì đóng; chỉnh cỡ chữ thì giữ mở
+    if (!viewMenu.contains(e.target) || e.target.closest('#btnFind,#btnDual,#btnRoom,#btnCap,#btnBig')) setViewMenu(false); // bấm ra ngoài hoặc mở Tìm thì đóng; chỉnh cỡ chữ thì giữ mở
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setViewMenu(false); });
   window.addEventListener('resize', applyScale);
@@ -2119,15 +2117,6 @@
     setLangs(t === state.src ? state.tgt : state.src, t, false);
     state.mine = state.src; syncDual();
   };
-  // Chọn nhanh một chạm: ghép ngoại ngữ với tiếng Việt, giữ chiều đang nói nếu đã có tiếng Việt ở một bên
-  document.querySelectorAll('#quickLangs [data-qlang]').forEach(b => {
-    b.onclick = () => {
-      const f = b.dataset.qlang;
-      if (!LANGS[f] || (state.src === f && state.tgt === 'vi') || (state.tgt === f && state.src === 'vi')) return;
-      if (state.src === 'vi') setLangs('vi', f, false); else setLangs(f, 'vi', false);
-      state.mine = state.src; syncDual();
-    };
-  });
   el.btnSwap.onclick = () => { setLangs(state.tgt, state.src, false); if (SR && !state.meeting) startListening(); };
 
   // Gõ nhầm chiều (ví dụ gõ tiếng Việt khi đang chọn Anh → Việt): tự đảo chiều dịch, giữ nguyên chữ đang gõ. Không áp dụng khi đang nghe hoặc đang họp.
