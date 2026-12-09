@@ -1,15 +1,8 @@
-/* Cấu hình ủng hộ / gói sử dụng. Chỉ cần sửa tệp này, không cần sửa mã ứng dụng.
-   Để trống mục nào thì mục đó không hiển thị.
-   Lưu ý: ứng dụng chạy hoàn toàn trên trình duyệt (không có máy chủ) nên các nút
-   chỉ MỞ trang thanh toán của bạn; ứng dụng không thể tự xác nhận thanh toán hay khóa/mở gói. */
+/* Cấu hình ứng dụng. Chỉ cần sửa tệp này, không cần sửa mã ứng dụng.
+   Bản dùng nội bộ Sonadezi Long Thành: không tính phí, không có nút Ủng hộ hay bảng giá gói. */
 window.APP_CONFIG = {
-  // Bản dùng nội bộ Sonadezi Long Thành: không hiện nút Ủng hộ, không bán gói. Muốn bật lại thì khai báo như mẫu dưới đây.
-  // donate: { title, message, qrImage, bank: { bankName, accountNumber, accountName, note }, links: [{ label, url }] }
-  donate: {},
-  // plans: [{ name: 'Gói tháng', price: '...', description: '...', url: 'https://...' }]
-  plans: [],
-  // Tài khoản Miễn phí / VIP: không khai báo ở đây. VIP đăng ký trong ứng dụng, quản trị viên duyệt và cấp hạn dùng 1 tháng
-  // (xem docs/FIREBASE-SETUP.md, mục "Tài khoản VIP"). Thông tin thanh toán hiển thị cho người chờ duyệt lấy từ phần donate và plans ở trên.
+  // Tài khoản Dùng thử / Nội bộ: không khai báo ở đây. Nhân viên đăng ký trong ứng dụng, quản trị viên duyệt và cấp hạn dùng 1 tháng
+  // (xem docs/FIREBASE-SETUP.md, mục "Tài khoản VIP").
   // Cải thiện nhận diện giọng nói
   recognition: {
     // Lọc câu đã chốt có điểm thấp (0 đến 1, mặc định 0). Chỉ bật khi có tạp âm bị nhận thành chữ.
