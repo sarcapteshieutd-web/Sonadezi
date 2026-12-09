@@ -167,6 +167,11 @@ test('phrasesForPair: gom theo cặp ngôn ngữ', () => {
   assert.deepEqual(S.phrasesForPair(null, S.pairFromLangs('vi', 'en')), []);
   assert.deepEqual(S.phrasesForPair({}, S.pairFromLangs('vi', 'en')), []);
 });
+test('phrasesForPair: thêm tên riêng ở ngôn ngữ của khách từ bảng terms', () => {
+  const rc = { sttPhrases: ['Long Thành'], glossary: [], terms: [{ vi: 'KCN Long Thành', zh: '隆城工业区', ja: 'ロンタイン工業団地', ten: 1 }, { vi: 'nhà xưởng', zh: '厂房' }] };
+  assert.deepEqual(S.phrasesForPair(rc, S.pairFromLangs('zh', 'vi')), ['Long Thành', '隆城工业区']);
+  assert.deepEqual(S.phrasesForPair(rc, S.pairFromLangs('vi', 'ja')), ['Long Thành', 'ロンタイン工業団地']);
+});
 
 test('createLevelWatch: báo low sau khi mức âm thấp liên tục đủ lâu, báo ok khi có tiếng lại', () => {
   const { createLevelWatch } = require('../stt-cloud.js');

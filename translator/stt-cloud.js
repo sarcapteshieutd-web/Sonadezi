@@ -202,6 +202,9 @@
     if (Array.isArray(rcfg.sttPhrases)) out.push(...rcfg.sttPhrases);
     for (const g of gl) if (g && g.to) out.push(g.to);
     if (pair.foreign === 'en') for (const g of gl) if (g && g.en) out.push(g.en);
+    // Tên riêng ở ngôn ngữ còn lại (bảng terms, dòng có ten): giúp nghe đúng khi khách nói tên KCN, địa danh bằng tiếng của họ
+    const terms = Array.isArray(rcfg.terms) ? rcfg.terms : [];
+    for (const t of terms) if (t && t.ten && t[pair.foreign] && !out.includes(t[pair.foreign])) out.push(t[pair.foreign]);
     return out;
   }
 
@@ -240,8 +243,9 @@
     'registerProcessor("stt-capture",P);';
 
   // Mở micro và gọi onFrame(Float32Array ở tần số gốc, sampleRate) liên tục; trả về { sampleRate, close() }
-  async function openCapture(deviceId, onFrame, onDead) {
-    const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  // micProc: 'auto' (mặc định: bật lọc ồn, tự chỉnh âm lượng) hoặc 'raw' (tắt hai bộ lọc này, để Google tự xử lý)
+  async function openCapture(deviceId, onFrame, onDead, micProc) {
+    const audio = { echoCancellation: true, noiseSuppression: micProc !== 'raw', autoGainControl: micProc !== 'raw' };
     if (deviceId) audio.deviceId = { exact: deviceId };
     const stream = await navigator.mediaDevices.getUserMedia({ audio });
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -300,7 +304,7 @@
     runner({ c, pcm: floatToPcm16(samples), secs, quota, endedAt: Date.now() - (samples.tailMs || 0) });
   }
 
-  // opts: { deviceId?, apiKey, pair: {primary, alt, foreign}, onSegment, onLevel?, onError?, gate?(seconds) -> {allow,...}, onBlocked?, paused?, speechContexts? }
+  // opts: { deviceId?, micProc?, apiKey, pair: {primary, alt, foreign}, onSegment, onLevel?, onError?, gate?(seconds) -> {allow,...}, onBlocked?, paused?, speechContexts? }
   async function start(opts) {
     stop();
     const my = ++gen;
@@ -317,7 +321,7 @@
     }, why => {
       if (my !== gen) return;
       if (opts.onError) opts.onError(sttError(-1, why === 'ended' ? 'Micro đã bị ngắt kết nối' : 'Không thu được âm thanh (trình duyệt đã tạm dừng micro)'));
-    });
+    }, opts.micProc);
     if (my !== gen) { c.close(); return; } // đã bị stop() hoặc start() khác thay thế trong lúc chờ quyền micro
     cap = c;
   }
