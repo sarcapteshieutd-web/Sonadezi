@@ -131,6 +131,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- Quỹ hạn mức chung theo tháng (pool/m202612) ----------
+    // Mọi tài khoản Nội bộ còn hạn và quản trị viên cùng đọc và cộng dồn số đã dùng: tr, tts (ký tự), stt (giây).
+    // Chỉ được tăng (không giảm, không xóa), mỗi lần ghi tăng có giới hạn; chỉ quản trị viên xóa.
+    function poolOk(d) {
+      return d.keys().hasOnly(['tr', 'tts', 'stt', 'updatedAt'])
+        && d.get('tr', 0) is number && d.get('tts', 0) is number && d.get('stt', 0) is number
+        && d.get('updatedAt', 0) is number;
+    }
+    match /pool/{month} {
+      allow get: if isAdmin() || vipActive();
+      allow list: if isAdmin();
+      allow create: if (isAdmin() || vipActive()) && month.matches('^m[0-9]{6}$')
+        && poolOk(request.resource.data)
+        && request.resource.data.get('tr', 0) >= 0 && request.resource.data.get('tr', 0) <= 200000
+        && request.resource.data.get('tts', 0) >= 0 && request.resource.data.get('tts', 0) <= 200000
+        && request.resource.data.get('stt', 0) >= 0 && request.resource.data.get('stt', 0) <= 3600;
+      allow update: if (isAdmin() || vipActive())
+        && poolOk(request.resource.data)
+        && request.resource.data.get('tr', 0) >= resource.data.get('tr', 0)
+        && request.resource.data.get('tts', 0) >= resource.data.get('tts', 0)
+        && request.resource.data.get('stt', 0) >= resource.data.get('stt', 0)
+        && request.resource.data.get('tr', 0) - resource.data.get('tr', 0) <= 200000
+        && request.resource.data.get('tts', 0) - resource.data.get('tts', 0) <= 200000
+        && request.resource.data.get('stt', 0) - resource.data.get('stt', 0) <= 3600;
+      allow delete: if isAdmin();
+    }
+
     match /config/{docId} {
       // google: khóa dùng chung + hạn mức tổng + giới hạn mỗi tài khoản VIP (VIP còn hạn cần đọc để tự áp dụng)
       allow get: if docId == 'google' && (isAdmin() || vipActive());

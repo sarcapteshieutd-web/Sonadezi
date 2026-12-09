@@ -23,6 +23,13 @@ window.APP_CONFIG = {
     projectId: 'sonadezi-phong-hop',
     appId: '1:135526117927:web:0fa85a96f1020a993ed402'
   },
+  // Quỹ hạn mức chung mỗi tháng của mọi tài khoản Nội bộ (kể cả quản trị viên), mặc định theo mức miễn phí của Google Cloud.
+  // Quản trị viên đặt số khác trong mục Quản trị thì số đó được dùng. Hết quỹ: tự quay về dịch cơ bản, giọng thiết bị, nhận dạng của trình duyệt.
+  quota: {
+    tr: 500000,     // ký tự dịch Google (Cloud Translation miễn phí 500.000 ký tự/tháng)
+    tts: 4000000,   // ký tự giọng đọc WaveNet (miễn phí 4 triệu ký tự/tháng)
+    sttMin: 60      // phút nhận dạng đám mây (Speech-to-Text V1 miễn phí 60 phút/tháng)
+  },
   room: {
     ttlHours: 24,           // phòng tự hết hạn sau số giờ này (1 đến 24)
     liveIntervalMs: 650,    // chu kỳ tối thiểu (ms) khi đẩy bản "đang nói" lên phòng; nhỏ hơn = mượt hơn nhưng tốn lượt ghi

@@ -460,3 +460,11 @@ body.dual #history > div > div { max-width: none; }
 body.dual #history .text-lg { font-size: 1.1875rem; line-height: 1.4; }
 @media (min-width: 1280px) { body.dual #history .text-lg { font-size: 1.3125rem; } }
 @media (max-width: 767px) { #chatBar #viewMenu button[aria-pressed="true"], #chatBar #viewMenu button.bg-brand-600 { background: var(--brand); color: #fff; } }
+
+/* ===== Bước 16: Cài đặt gọn: Giọng đọc, Họp, Nâng cao (thu gọn) ===== */
+#sheet .set-sec > summary { flex-wrap: wrap; }
+#sheet .set-hint { flex: 1 0 100%; order: 3; margin: -6px 0 8px; font-size: .75rem; font-weight: 400; color: var(--muted); }
+#sheet .set-adv > summary::after { order: 2; }
+#sheet .set-sub { margin: 1rem 0 .25rem; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+#sheet .set-sub:first-child { margin-top: .25rem; }
+#sheet .set-about { border: 0; margin: 1rem 0 0; padding: 0; text-align: center; font-size: .75rem; color: #64748b; }

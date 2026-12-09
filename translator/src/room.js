@@ -47,6 +47,7 @@ function create(cfg) {
   const adminRef = u => doc(db, 'admins', u);
   const googleCfgRef = doc(db, 'config', 'google');
   const billingRef = doc(db, 'config', 'billing');
+  const poolRef = m => doc(db, 'pool', m); // quỹ hạn mức chung của các tài khoản Nội bộ theo tháng (mã tháng dạng m202612)
   onAuthStateChanged(auth, u => { if (u) uid = u.uid; }); // giữ uid của phòng họp khớp với tài khoản đang đăng nhập
 
   return {
@@ -245,7 +246,18 @@ function create(cfg) {
         if (d.tr) upd['usage.' + month + '.tr'] = increment(d.tr);
         if (d.tts) upd['usage.' + month + '.tts'] = increment(d.tts);
         if (d.stt) upd['usage.' + month + '.stt'] = increment(d.stt); // giây nhận dạng đám mây
-        await updateDoc(profileRef(u.uid), upd);
+        // Cộng cùng lúc vào quỹ chung của tháng (một lần ghi nguyên khối: hoặc cả hai cùng được ghi, hoặc không)
+        const pool = { updatedAt: Date.now() };
+        const cap = { tr: 200000, tts: 200000, stt: 3600 }; // trần mỗi lần ghi theo quy tắc Firestore
+        for (const k of ['tr', 'tts', 'stt']) if (d[k]) pool[k] = increment(Math.min(d[k], cap[k]));
+        const b = writeBatch(db);
+        b.update(profileRef(u.uid), upd);
+        b.set(poolRef(month), pool, { merge: true });
+        await b.commit();
+      },
+      // Theo dõi quỹ chung của tháng: { tr, tts (ký tự), stt (giây) } đã dùng bởi mọi tài khoản
+      subscribePool(month, cb, onError) {
+        return onSnapshot(poolRef(month), s => { const d = s.exists() ? s.data() : {}; cb({ tr: d.tr || 0, tts: d.tts || 0, stt: d.stt || 0 }); }, onError || (() => {}));
       }
     },
 
